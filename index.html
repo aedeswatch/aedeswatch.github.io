@@ -928,9 +928,18 @@
     const rh = +(78 + rain * 0.35 + (rnd() - 0.5) * 6).toFixed(0);
     WEATHER.push({ date: d.toISOString().slice(0, 10), rain, temp, rh });
   }
+  let LIVE_WEATHER = null;
   const PCT = { R1: { H: 77, T7: 42 }, R2: { H: 86, T7: 61 } };
   const idxOf = date => Math.max(13, WEATHER.findIndex(w => w.date === date));
   function weatherSummary(endDate) {
+    if (LIVE_WEATHER && endDate === '2026-12-11') {
+      return {
+        H: LIVE_WEATHER.summary.H,
+        T7: LIVE_WEATHER.summary.T7,
+        RH: LIVE_WEATHER.summary.RH,
+        today: LIVE_WEATHER.daily?.[LIVE_WEATHER.daily.length - 1] || null
+      };
+    }
     const e = idxOf(endDate);
     const H = WEATHER.slice(e - 13, e + 1).reduce((s, w) => s + w.rain, 0);
     const T7 = WEATHER.slice(e - 6, e + 1).reduce((s, w) => s + w.temp, 0) / 7;
@@ -938,6 +947,9 @@
     return { H: +H.toFixed(1), T7: +T7.toFixed(1), RH: Math.round(RH), today: WEATHER[e] };
   }
   function weatherScore(pid) {
+    if (LIVE_WEATHER && pid === 'R2' && typeof LIVE_WEATHER.summary?.weather_score === 'number') {
+      return LIVE_WEATHER.summary.weather_score;
+    }
     const p = PCT[pid] || PCT.R2;
     const a = p.H >= 75, b = p.T7 >= 50;
     return a && b ? 3 : (a || b ? 2 : 1);
@@ -1795,10 +1807,13 @@
         body.querySelector('#btn-reset-sim').onclick = () => { state.simMap = {}; state.simActions = []; renderAll(); };
         body.querySelector('#btn-wa-sim').onclick = () => openWaModal('alert');
       } else {
-        body.querySelector('#btn-upd-w').onclick = () => {
-          const now = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' WIB';
-          state.log.unshift({ t: now, m: state.lang === 'id' ? 'Cek cuaca manual dijalankan (IMERG + ERA5-Land terbaru).' : 'Manual weather check triggered (IMERG + ERA5-Land up to date).' });
-          renderPanel();
+        body.querySelector('#btn-upd-w').onclick = async () => {
+          const ok = await syncLiveWeather(true);
+          if (!ok) {
+            const now = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' WIB';
+            state.log.unshift({ t: now, m: state.lang === 'id' ? 'Cek cuaca manual dijalankan (IMERG + ERA5-Land terbaru).' : 'Manual weather check triggered (IMERG + ERA5-Land up to date).' });
+            renderPanel();
+          }
         };
       }
     }
@@ -1995,8 +2010,30 @@
     renderMapLayers();
   }
 
+  async function syncLiveWeather(manual = false) {
+    try {
+      const res = await fetch('./weather_latest.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return false;
+      const data = await res.json();
+      if (!data || !data.summary) return false;
+      LIVE_WEATHER = data;
+      PCT.R2 = { H: data.summary.pct_H, T7: data.summary.pct_T7 };
+      const msg = state.lang === 'id'
+        ? `Sinkronisasi GEE aktif (IMERG s.d. ${data.imerg_end_date}, ERA5-Land s.d. ${data.era5_end_date}) — H=${data.summary.H} mm (P${data.summary.pct_H}), T7=${data.summary.T7}°C (P${data.summary.pct_T7}).`
+        : `Live GEE sync active (IMERG thru ${data.imerg_end_date}, ERA5-Land thru ${data.era5_end_date}) — H=${data.summary.H} mm (P${data.summary.pct_H}), T7=${data.summary.T7}°C (P${data.summary.pct_T7}).`;
+      if (manual || !state.log.some(x => x.t === data.updated_at_wib)) {
+        state.log.unshift({ t: data.updated_at_wib, m: msg });
+      }
+      renderAll();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   renderAll();
   zoomToSchool('S1');
+  syncLiveWeather(false);
 })();
 </script>
 </body>

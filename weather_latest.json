@@ -1,0 +1,19 @@
+{
+  "updated_at_wib": "2026-12-13 01:00 WIB",
+  "source": "Google Earth Engine (IMERG V07 + ERA5-Land Daily)",
+  "coords": {
+    "lat": -7.9615,
+    "lon": 112.6223
+  },
+  "imerg_end_date": "2026-12-12",
+  "era5_end_date": "2026-12-08",
+  "summary": {
+    "H": 168.4,
+    "T7": 25.3,
+    "RH": 84,
+    "pct_H": 86,
+    "pct_T7": 61,
+    "weather_score": 3
+  },
+  "daily": []
+}
