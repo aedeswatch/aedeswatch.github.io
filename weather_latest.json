@@ -1,19 +1,104 @@
 {
-  "updated_at_wib": "2026-12-13 01:00 WIB",
+  "updated_at_wib": "2026-12-13 23:42 WIB",
   "source": "Google Earth Engine (IMERG V07 + ERA5-Land Daily)",
   "coords": {
     "lat": -7.9615,
     "lon": 112.6223
   },
   "imerg_end_date": "2026-12-12",
-  "era5_end_date": "2026-12-08",
+  "era5_end_date": "2026-12-06",
   "summary": {
-    "H": 168.4,
-    "T7": 25.3,
-    "RH": 84,
-    "pct_H": 86,
-    "pct_T7": 61,
-    "weather_score": 3
+    "H": 138.9,
+    "T7": 25.1,
+    "RH": 87,
+    "pct_H": 39,
+    "pct_T7": 78,
+    "weather_score": 2
   },
-  "daily": []
+  "daily": [
+    {
+      "date": "2026-11-29",
+      "rain": 16.7,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-11-30",
+      "rain": 28.5,
+      "temp": 24.7,
+      "rh": 90
+    },
+    {
+      "date": "2026-12-01",
+      "rain": 14.7,
+      "temp": 25.0,
+      "rh": 90
+    },
+    {
+      "date": "2026-12-02",
+      "rain": 1.3,
+      "temp": 24.6,
+      "rh": 89
+    },
+    {
+      "date": "2026-12-03",
+      "rain": 0.4,
+      "temp": 25.6,
+      "rh": 82
+    },
+    {
+      "date": "2026-12-04",
+      "rain": 0.6,
+      "temp": 25.1,
+      "rh": 83
+    },
+    {
+      "date": "2026-12-05",
+      "rain": 18.9,
+      "temp": 24.6,
+      "rh": 87
+    },
+    {
+      "date": "2026-12-06",
+      "rain": 0.4,
+      "temp": 25.9,
+      "rh": 85
+    },
+    {
+      "date": "2026-12-07",
+      "rain": 0.8,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-12-08",
+      "rain": 9.4,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-12-09",
+      "rain": 7.4,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-12-10",
+      "rain": 15.4,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-12-11",
+      "rain": 24.4,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-12-12",
+      "rain": 0.0,
+      "temp": null,
+      "rh": null
+    }
+  ]
 }
