@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AedesWatch — WebGIS Risiko Vektor DBD Tingkat Sekolah</title>
+<link rel="icon" type="image/jpeg" href="logo aedes_2.jpeg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root {
+    --bg: #F6F2EA;
+    --surface: #FFFDF9;
+    --surface-2: #F1EAE0;
+    --ink: #2B1D14;
+    --muted: #6F5E52;
+    --line: #E3D8C8;
+    --accent: #D8432F;
+    --wa: #1E9E52;
+    --safe: #3E9B5F;
+    --alert: #E8B521;
+    --caution: #EE7B2A;
+    --danger: #D7352A;
+    --radius: 12px;
+    --shadow: 0 8px 24px rgba(43, 29, 20, 0.10);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    color: var(--ink); background: var(--bg);
+    font-size: 13px; line-height: 1.45;
+  }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+
+  .aw-app {
+    display: grid;
+    grid-template-rows: 60px 1fr;
+    grid-template-columns: 76px 365px 1fr;
+    height: 100vh; width: 100vw;
+  }
+  .aw-app.panel-closed { grid-template-columns: 76px 0px 1fr; }
+
+  .aw-header {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 14px; background: var(--surface);
+    border-bottom: 1px solid var(--line); z-index: 1000;
+  }
+  .aw-brand { display: flex; align-items: center; gap: 10px; min-width: 215px; }
+  .aw-logo-wrap {
+    height: 40px; display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; overflow: hidden; background: #fff;
+    border: 1px solid var(--line); padding: 2px 4px; flex-shrink: 0;
+  }
+  .aw-logo-img {
+    height: 34px; width: auto; max-width: 110px; object-fit: contain; display: block;
+  }
+  .aw-logo-fallback {
+    width: 34px; height: 34px; border-radius: 7px;
+    background: linear-gradient(135deg, #D8432F, #8F2215);
+    color: #FFF7ED; display: none; place-items: center;
+    font-weight: 800; font-size: 14px;
+  }
+  .aw-brand-txt b { display: block; font-size: 15px; letter-spacing: -0.3px; }
+  .aw-brand-txt small { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.2; }
+
+  .aw-schoolpill {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--surface-2); padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--line); white-space: nowrap;
+  }
+  .aw-schoolpill .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 600; }
+  .aw-schoolpill .per { font-size: 11.5px; color: var(--muted); padding-left: 6px; border-left: 1px solid var(--line); }
+
+  .aw-status {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--rs, #F7D1CC); color: var(--ri, #7E1610);
+    padding: 5px 12px; border-radius: 999px; border: 1px solid rgba(0,0,0,.08);
+    white-space: nowrap;
+  }
+  .aw-beacon {
+    width: 10px; height: 10px; border-radius: 50%; background: var(--rc);
+    box-shadow: 0 0 0 4px rgba(0,0,0,.07);
+  }
+  .aw-status small { display: block; font-size: 9.5px; text-transform: uppercase; letter-spacing: .5px; opacity: .8; line-height: 1; }
+  .aw-status b { font-size: 12.5px; line-height: 1.2; }
+  .aw-status-bars { display: flex; width: 58px; height: 7px; border-radius: 4px; overflow: hidden; background: rgba(0,0,0,.08); }
+  .aw-status-bars span { display: block; height: 100%; }
+
+  .aw-hdr-right {
+    margin-left: auto; display: flex; align-items: center; gap: 8px;
+  }
+  .aw-search { position: relative; width: 210px; }
+  .aw-search input {
+    width: 100%; padding: 7px 12px 7px 30px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--bg); outline: none;
+  }
+  .aw-search input:focus { border-color: var(--accent); background: #fff; }
+  .aw-search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+  .aw-search-res {
+    position: absolute; top: 38px; left: 0; right: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: var(--shadow); max-height: 240px; overflow: auto; display: none; z-index: 2000;
+  }
+  .aw-search-res.open { display: block; }
+  .aw-search-res button {
+    display: flex; justify-content: space-between; align-items: center; width: 100%;
+    text-align: left; padding: 8px 12px; border: none; background: transparent; cursor: pointer;
+    border-bottom: 1px solid var(--surface-2);
+  }
+  .aw-search-res button:hover { background: var(--surface-2); }
+
+  .aw-lang {
+    display: flex; background: var(--surface-2); border: 1px solid var(--line);
+    border-radius: 999px; padding: 2px; gap: 2px;
+  }
+  .aw-lang button {
+    border: none; background: transparent; padding: 4px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; cursor: pointer; color: var(--muted);
+  }
+  .aw-lang button.on { background: var(--ink); color: #FFF8EE; }
+
+  .aw-wa-hdr {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--wa); color: #fff; border: none; border-radius: 999px;
+    padding: 6px 12px; font-weight: 600; font-size: 12px; cursor: pointer;
+    white-space: nowrap; transition: .15s;
+  }
+  .aw-wa-hdr:hover { filter: brightness(0.93); }
+
+  .aw-dock {
+    background: var(--ink); color: #F2E8DC;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 8px 4px; gap: 3px; overflow-y: auto; z-index: 900;
+  }
+  .aw-dk {
+    width: 66px; padding: 7px 4px; border: none; border-radius: 10px;
+    background: transparent; color: #CBBBA9; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    font-size: 10px; font-weight: 500; transition: .15s; text-align: center;
+  }
+  .aw-dk:hover { background: rgba(255,255,255,.08); color: #FFF8EE; }
+  .aw-dk.on { background: var(--accent); color: #fff; font-weight: 600; }
+  .aw-dk svg { width: 18px; height: 18px; }
+
+  .aw-panel {
+    background: var(--surface); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 800;
+    transition: width .2s;
+  }
+  .aw-phead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px; border-bottom: 1px solid var(--line); background: var(--surface);
+  }
+  .aw-phead h2 { margin: 0; font-size: 14.5px; font-weight: 700; }
+  .aw-pclose {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); cursor: pointer; font-size: 16px; line-height: 1;
+  }
+  .aw-pbody { padding: 14px 16px 24px; overflow-y: auto; flex: 1; }
+
+  .aw-h {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px;
+    color: var(--muted); margin: 16px 0 8px; display: flex; align-items: center; gap: 6px;
+  }
+  .aw-h:first-child { margin-top: 0; }
+  .aw-h em {
+    font-style: normal; font-family: 'JetBrains Mono', monospace;
+    background: var(--surface-2); color: var(--ink); padding: 1px 5px; border-radius: 4px; font-size: 10px;
+  }
+  .aw-hrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+  .aw-hrow .aw-h { margin: 0; }
+
+  .aw-field { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+  .aw-flabel { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 10px; display: block; }
+  .aw-field .aw-flabel { margin-top: 0; }
+  .aw-input, select, textarea {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); outline: none;
+  }
+  .aw-input:focus, select:focus, textarea:focus { border-color: var(--accent); background: #fff; }
+  .aw-note {
+    font-size: 11.5px; color: var(--muted); background: var(--bg);
+    padding: 8px 10px; border-radius: 8px; border-left: 3px solid var(--line); margin: 10px 0 0;
+  }
+
+  .aw-btn {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface-2); font-weight: 600; cursor: pointer; transition: .15s;
+  }
+  .aw-btn:hover { filter: brightness(0.96); }
+  .aw-btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .aw-btn.wa { background: var(--wa); color: #fff; border-color: var(--wa); }
+  .aw-btn.dark { background: var(--ink); color: #FFF8EE; border-color: var(--ink); }
+  .aw-btn.ghost { background: transparent; }
+  .aw-btn.wide { width: 100%; margin-top: 8px; }
+
+  .aw-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .aw-seg {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    background: var(--surface-2); padding: 3px; border-radius: 9px; gap: 3px; margin-top: 8px;
+  }
+  .aw-seg button {
+    border: none; background: transparent; padding: 6px 8px; border-radius: 7px;
+    font-weight: 600; font-size: 11.5px; cursor: pointer; color: var(--muted);
+  }
+  .aw-seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .aw-schoolcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .aw-scard {
+    border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px;
+    padding: 8px; text-align: left; cursor: pointer; transition: .15s;
+  }
+  .aw-scard.on { border-color: var(--accent); background: #FFF5F2; }
+  .aw-scard .code { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); display: block; }
+  .aw-scard b { display: block; font-size: 13px; margin: 2px 0; }
+  .aw-scard small { font-size: 10.5px; color: var(--muted); }
+
+  .aw-rounds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .aw-round {
+    border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px;
+    padding: 8px 10px; text-align: left; cursor: pointer; position: relative;
+  }
+  .aw-round.on { border-color: var(--accent); background: #FFF5F2; }
+  .aw-round b { display: block; font-size: 12.5px; }
+  .aw-round span { font-size: 11px; color: var(--muted); }
+  .aw-round em {
+    position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 9px;
+    background: var(--accent); color: #fff; padding: 1px 5px; border-radius: 4px;
+  }
+  .aw-daterow { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  .aw-daterow input { flex: 1; padding: 6px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); font-size: 11.5px; }
+
+  .aw-coord { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; }
+  .aw-coord input { padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; }
+
+  .aw-basemaps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .aw-bm {
+    border: 1.5px solid var(--line); background: var(--bg); border-radius: 10px;
+    padding: 8px 6px; text-align: center; cursor: pointer;
+  }
+  .aw-bm.on { border-color: var(--accent); background: #FFF5F2; }
+  .aw-bm b { display: block; font-size: 12px; }
+  .aw-bm small { font-size: 10px; color: var(--muted); }
+
+  .aw-toggles { display: flex; flex-direction: column; gap: 6px; }
+  .aw-toggle {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line);
+    background: var(--bg); cursor: pointer; text-align: left;
+  }
+  .aw-toggle.on { background: var(--surface); border-color: #CBBBA9; }
+  .aw-sw { width: 16px; height: 16px; border-radius: 4px; flex-shrink: 0; border: 1px solid rgba(0,0,0,.15); }
+  .aw-tl { flex: 1; font-weight: 500; font-size: 12.5px; }
+  .aw-tl small { display: block; font-size: 10.5px; color: var(--muted); font-weight: 400; }
+  .aw-knob {
+    width: 32px; height: 18px; border-radius: 999px; background: #D2C7B8;
+    position: relative; transition: .15s; flex-shrink: 0;
+  }
+  .aw-knob i {
+    position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: #fff; transition: .15s;
+  }
+  .aw-toggle.on .aw-knob { background: var(--accent); }
+  .aw-toggle.on .aw-knob i { left: 16px; }
+
+  .aw-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 11.5px;
+  }
+  .aw-chip i { width: 7px; height: 7px; border-radius: 50%; background: var(--rc); display: inline-block; }
+
+  .aw-pointgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px; }
+  .aw-pg {
+    border: 1.5px solid var(--line); background: var(--bg); border-radius: 9px;
+    padding: 7px; text-align: left; cursor: pointer; border-left: 4px solid var(--rc);
+  }
+  .aw-pg.on { background: #FFF5F2; border-color: var(--ink); border-left-color: var(--rc); }
+  .aw-pg b { display: block; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .aw-pg small { font-size: 10px; color: var(--muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .aw-detail { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .aw-dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .aw-dcode { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .aw-dsite { font-size: 15px; font-weight: 700; }
+  .aw-dzone { font-size: 11.5px; color: var(--muted); }
+  .aw-dbig { text-align: right; }
+  .aw-dbig b { font-family: 'JetBrains Mono', monospace; font-size: 22px; display: block; line-height: 1.1; }
+  .aw-dbig small { font-size: 10.5px; color: var(--muted); }
+
+  .aw-kv3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .aw-kv3 > div { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px; }
+  .aw-kv3 small { display: block; font-size: 10px; color: var(--muted); }
+  .aw-kv3 b { font-family: 'JetBrains Mono', monospace; font-size: 13px; }
+
+  .aw-coverbar { display: flex; height: 10px; border-radius: 6px; overflow: hidden; margin-top: 5px; background: var(--line); }
+  .aw-coverleg { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .aw-coverleg span { display: inline-flex; align-items: center; gap: 4px; }
+  .aw-coverleg i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+
+  .aw-recs { margin: 6px 0 0; padding-left: 16px; font-size: 12px; }
+  .aw-recs li { margin-bottom: 4px; }
+
+  .aw-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .aw-kpis.two { grid-template-columns: 1fr 1fr; }
+  .aw-kpi { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px; }
+  .aw-kpi small { display: block; font-size: 10.5px; color: var(--muted); }
+  .aw-kpi b { font-family: 'JetBrains Mono', monospace; font-size: 18px; display: block; margin: 2px 0; }
+  .aw-kpi span { font-size: 10.5px; color: var(--muted); }
+  .aw-kpi span.up { color: var(--danger); font-weight: 600; }
+  .aw-kpi span.dn { color: var(--safe); font-weight: 600; }
+
+  .aw-rank { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
+  .aw-rk {
+    display: grid; grid-template-columns: 32px 1fr 42px; align-items: center; gap: 8px;
+    padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--bg); cursor: pointer; text-align: left;
+  }
+  .aw-rk.on { border-color: var(--ink); background: #FFF5F2; }
+  .aw-rkn { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 11.5px; }
+  .aw-rkt { display: block; font-size: 11.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .aw-rkbar { display: block; height: 6px; background: var(--surface-2); border-radius: 4px; margin-top: 3px; overflow: hidden; }
+  .aw-rkbar i { display: block; height: 100%; background: var(--rc); border-radius: 4px; }
+  .aw-rkv { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; text-align: right; }
+
+  .aw-trend { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; height: 110px; align-items: end; background: var(--bg); padding: 10px; border-radius: 10px; border: 1px solid var(--line); }
+  .aw-tcol { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 4px; }
+  .aw-tbars { display: flex; align-items: flex-end; gap: 6px; height: 76px; }
+  .aw-tbars i { width: 28px; background: var(--accent); border-radius: 5px 5px 0 0; position: relative; min-height: 8px; display: block; }
+  .aw-tbars i.rain { background: #3A7BD5; }
+  .aw-tbars i b { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 10px; font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+
+  .aw-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
+  .aw-table td { padding: 6px 6px; border-bottom: 1px solid var(--line); }
+  .aw-table thead td { font-weight: 700; color: var(--muted); font-size: 11px; }
+  .aw-table tr.best { background: #FFF2EC; font-weight: 700; }
+  .aw-pct { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; padding: 2px 5px; border-radius: 4px; background: var(--surface-2); }
+  .aw-pct.hit { background: #F7D1CC; color: #7E1610; font-weight: 700; }
+
+  .aw-formula {
+    font-family: 'JetBrains Mono', monospace; font-size: 11.5px;
+    background: var(--ink); color: #FFE8C8; padding: 9px 10px; border-radius: 8px;
+  }
+  .aw-flow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .aw-node { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 7px 9px; }
+  .aw-node b { display: block; font-size: 11.5px; }
+  .aw-node small { font-size: 10px; color: var(--muted); }
+  .aw-node.web { grid-column: 1 / -1; background: #FFF5F2; border-color: var(--accent); }
+
+  .aw-checks { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .aw-check {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--bg); cursor: pointer; font-size: 12px;
+  }
+  .aw-check.on { background: #FFF5F2; border-color: var(--accent); }
+  .aw-check em { display: block; font-style: normal; font-size: 10px; color: var(--accent); font-weight: 600; }
+
+  .aw-simres { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 10px; }
+  .aw-eggs { display: flex; justify-content: space-between; align-items: center; text-align: center; }
+  .aw-eggs small { display: block; font-size: 10px; color: var(--muted); }
+  .aw-eggs b { font-family: 'JetBrains Mono', monospace; font-size: 17px; }
+  .aw-eggs .red b { color: var(--safe); }
+
+  .aw-log { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-direction: column; gap: 5px; }
+  .aw-log li { font-size: 11.5px; background: var(--bg); padding: 6px 9px; border-radius: 7px; border-left: 3px solid var(--accent); }
+  .aw-log time { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); display: block; }
+
+  .aw-eggin { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .aw-eggin label { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--bg); padding: 6px 9px; border-radius: 8px; border: 1px solid var(--line); }
+  .aw-eggin input { width: 72px; text-align: right; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-family: 'JetBrains Mono', monospace; }
+
+  .aw-valid { margin-top: 8px; padding: 9px 10px; border-radius: 8px; font-size: 12px; }
+  .aw-valid.ok { background: #DCEFD9; color: #1F5A33; }
+  .aw-valid.bad { background: #F7D1CC; color: #7E1610; }
+  .aw-valid span { display: block; margin-top: 3px; }
+
+  .aw-dlopts { display: flex; flex-direction: column; gap: 6px; }
+  .aw-dlopts button {
+    text-align: left; padding: 9px 11px; border-radius: 9px; border: 1.5px solid var(--line);
+    background: var(--bg); cursor: pointer;
+  }
+  .aw-dlopts button.on { border-color: var(--accent); background: #FFF5F2; }
+  .aw-dlopts b { display: block; font-size: 12.5px; }
+  .aw-dlopts small { font-size: 11px; color: var(--muted); }
+
+  .aw-guide { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+  .aw-guide li {
+    display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+    background: var(--bg); border: 1px solid var(--line); border-radius: 9px; cursor: pointer;
+  }
+  .aw-guide li:hover { border-color: var(--accent); }
+  .aw-guide em {
+    width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: #fff;
+    font-style: normal; display: grid; place-items: center; font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+
+  .aw-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #map { width: 100%; height: 100%; background: #EAE4D9; }
+  .aw-weather-tint {
+    position: absolute; inset: 0; pointer-events: none; z-index: 450;
+    transition: background .35s, opacity .35s;
+  }
+
+  .aw-hud-tr {
+    position: absolute; top: 12px; right: 12px; z-index: 600;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .aw-hud-chip {
+    background: rgba(255, 253, 249, 0.94); backdrop-filter: blur(6px);
+    border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px;
+    box-shadow: var(--shadow); font-size: 11.5px;
+  }
+  .aw-hud-bm { display: flex; gap: 3px; padding: 4px; }
+  .aw-hud-bm button {
+    border: none; background: transparent; padding: 5px 9px; border-radius: 7px;
+    font-size: 11.5px; font-weight: 600; cursor: pointer; color: var(--muted);
+  }
+  .aw-hud-bm button.on { background: var(--ink); color: #fff; }
+
+  .aw-hud-bl {
+    position: absolute; bottom: 14px; left: 14px; z-index: 600;
+    display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
+  }
+  .aw-legend { display: flex; gap: 10px; align-items: center; }
+  .aw-legend span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; font-size: 11.5px; }
+  .aw-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .aw-coords-readout { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+
+  .aw-marker-label {
+    background: #2B1D14; color: #FFF6E6; border: none; border-radius: 999px;
+    padding: 1px 6px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    box-shadow: 0 2px 5px rgba(0,0,0,.25);
+  }
+  .aw-marker-label::before { display: none; }
+
+  /* WhatsApp Modal */
+  .aw-modal-backdrop {
+    position: fixed; inset: 0; background: rgba(43, 29, 20, 0.5);
+    backdrop-filter: blur(3px); z-index: 3000;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .aw-modal-backdrop.open { display: flex; }
+  .aw-modal {
+    width: 100%; max-width: 470px; background: var(--surface);
+    border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 48px rgba(0,0,0,.24);
+    overflow: hidden;
+  }
+  .aw-mhead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 13px 16px; background: #EAF7EE; border-bottom: 1px solid #C8E7D2;
+  }
+  .aw-mhead b { color: #145C30; font-size: 14px; display: flex; align-items: center; gap: 7px; }
+  .aw-mbody { padding: 14px 16px 18px; max-height: 80vh; overflow-y: auto; }
+  .aw-mbody textarea {
+    min-height: 175px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.45;
+    resize: vertical;
+  }
+
+  @media (max-width: 980px) {
+    .aw-app { grid-template-columns: 60px 295px 1fr; }
+    .aw-search { display: none; }
+    .aw-schoolpill .per { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app" class="aw-app">
+  <header class="aw-header">
+    <div class="aw-brand">
+      <div class="aw-logo-wrap">
+        <img src="logo aedes_2.jpeg" alt="AedesWatch Logo" class="aw-logo-img"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='grid';" />
+        <div class="aw-logo-fallback">AW</div>
+      </div>
+      <div class="aw-brand-txt">
+        <b>AedesWatch</b>
+        <small id="hdr-sub">WebGIS risiko vektor DBD tingkat sekolah</small>
+      </div>
+    </div>
+
+    <div class="aw-schoolpill">
+      <span class="lbl" id="hdr-viewing-lbl">Melihat</span>
+      <b id="hdr-school">MIN 1 Kota Malang</b>
+      <span class="per" id="hdr-period">Putaran 2 · 4 – 11 Des</span>
+    </div>
+
+    <div class="aw-status" id="hdr-status">
+      <span class="aw-beacon"></span>
+      <div>
+        <small id="hdr-status-lbl">Status sekolah</small>
+        <b id="hdr-status-txt">—</b>
+      </div>
+      <div class="aw-status-bars" id="hdr-status-bars"></div>
+    </div>
+
+    <div class="aw-hdr-right">
+      <div class="aw-search">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="search-input" placeholder="Cari sekolah, titik, zona…" autocomplete="off" />
+        <div id="search-res" class="aw-search-res"></div>
+      </div>
+
+      <button class="aw-wa-hdr" id="btn-open-wa">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"/></svg>
+        <span id="hdr-wa-txt">Lapor WA</span>
+      </button>
+
+      <div class="aw-lang" id="lang-switch" title="Pilih bahasa / Switch language">
+        <button data-lang="id" class="on">ID</button>
+        <button data-lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="aw-dock" id="dock"></nav>
+
+  <aside class="aw-panel" id="panel">
+    <div class="aw-phead">
+      <h2 id="panel-title">Peta dan periode data</h2>
+      <button class="aw-pclose" id="panel-close" title="Tutup panel">×</button>
+    </div>
+    <div class="aw-pbody" id="panel-body"></div>
+  </aside>
+
+  <main class="aw-stage">
+    <div id="map"></div>
+    <div id="weather-tint" class="aw-weather-tint"></div>
+
+    <div class="aw-hud-tr">
+      <div class="aw-hud-chip aw-hud-bm" id="hud-bm">
+        <button data-bm="satellite" class="on" id="hud-bm-sat">Satelit</button>
+        <button data-bm="plan" id="hud-bm-plan">Denah</button>
+        <button data-bm="risk" id="hud-bm-risk">Peta risiko</button>
+      </div>
+      <div class="aw-hud-chip" id="hud-weather"></div>
+    </div>
+
+    <div class="aw-hud-bl">
+      <div class="aw-hud-chip aw-legend" id="hud-legend"></div>
+      <div class="aw-hud-chip aw-coords-readout" id="hud-coords">-7.96150, 112.62230</div>
+    </div>
+  </main>
+</div>
+
+<!-- WhatsApp Notification / Report Modal -->
+<div class="aw-modal-backdrop" id="wa-modal">
+  <div class="aw-modal">
+    <div class="aw-mhead">
+      <b id="wa-modal-title">Kirim Laporan / Notifikasi WhatsApp</b>
+      <button class="aw-pclose" id="wa-modal-close">×</button>
+    </div>
+    <div class="aw-mbody" id="wa-modal-body"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const I18N = {
+    id: {
+      pageTitle: 'AedesWatch — WebGIS Risiko Vektor DBD Tingkat Sekolah',
+      subtitle: 'WebGIS risiko vektor DBD tingkat sekolah',
+      viewing: 'Melihat',
+      schoolStatus: 'Status sekolah',
+      schoolStatusTip: 'Aturan sementara: status sekolah = level titik tertinggi',
+      searchPlaceholder: 'Cari sekolah, titik, zona…',
+      waBtn: 'Lapor WA',
+      closePanel: 'Tutup panel',
+      bmSat: 'Satelit', bmPlan: 'Denah', bmRisk: 'Peta risiko',
+      bmSatDesc: 'Citra Google', bmPlanDesc: 'OpenStreetMap', bmRiskDesc: 'Polos + sebaran',
+      weatherHud: (per, h, t7, rh) => `<b>Cuaca (${per}):</b> Hujan 14h <b>${h} mm</b> · Suhu 7h <b>${t7}°C</b> · RH <b>${rh}%</b>`,
+      risk: {
+        Safe:    { label: 'Aman',    tag: 'Pencegahan rutin' },
+        Alert:   { label: 'Waspada', tag: 'Rencana & kelola perindukan' },
+        Caution: { label: 'Siaga',   tag: 'PSN terarah di titik prioritas' },
+        Danger:  { label: 'Bahaya',  tag: 'Prioritas penuh terpadu' }
+      },
+      zones: {
+        Z1: 'Dalam ruangan',
+        Z2: 'Semi-terbuka',
+        Z3: 'Halaman teduh',
+        Z4: 'Halaman terbuka',
+        Z5: 'Selokan / area belakang',
+        Z6: 'Sepanjang pagar'
+      },
+      schools: { S1: 'MIN 1 Kota Malang', S2: 'MTsN 1 Kota Malang', S3: 'MAN 2 Kota Malang' },
+      periods: {
+        R1: { label: 'Putaran 1', nice: '27 Nov – 4 Des' },
+        R2: { label: 'Putaran 2', nice: '4 – 11 Des' }
+      },
+      tabs: {
+        map:      { l: 'Peta',           t: 'Peta dan periode data' },
+        layers:   { l: 'Layer',          t: 'Layer dan variabel' },
+        point:    { l: 'Info titik',     t: 'Info titik ovitrap' },
+        stats:    { l: 'Statistik',      t: 'Statistik dan peringkat' },
+        model:    { l: 'Model',          t: 'Model dan akurasi' },
+        shadow:   { l: 'Digital shadow', t: 'Digital shadow & status dinamis' },
+        input:    { l: 'Input data',     t: 'Input data mingguan' },
+        download: { l: 'Unduh',          t: 'Unduh data' },
+        guide:    { l: 'Panduan',        t: 'Panduan pengguna' },
+        sources:  { l: 'Sumber',         t: 'Sumber data' }
+      },
+      actions: {
+        Safe: [
+          { id: 's1', t: 'PSN 3M Plus rutin — kuras, tutup, manfaatkan barang bekas', fx: { cont: 0.5 } },
+          { id: 's2', t: 'Pemberantasan sarang & larvasida sepanjang tahun', fx: null },
+          { id: 's3', t: 'Edukasi siswa tentang tempat perindukan nyamuk', fx: null },
+          { id: 's4', t: 'Pemantauan ovitrap berkala', fx: null }
+        ],
+        Alert: [
+          { id: 'a1', t: 'Susun rencana pengendalian khusus titik ini', fx: null },
+          { id: 'a2', t: 'Siswa, guru & jumantik sekolah menguras air dan membuang wadah', fx: { cont: 0.4 } },
+          { id: 'a3', t: 'Berikan larvasida pada penampungan yang sulit dikuras', fx: null },
+          { id: 'a4', t: 'Inspeksi ulang pekan depan', fx: null }
+        ],
+        Caution: [
+          { id: 'c1', t: 'Perkuat PSN; tingkatkan frekuensi inspeksi', fx: { cont: 0.7 } },
+          { id: 'c2', t: 'Kuras & tutup penampungan; larvasida bila sulit dikuras', fx: { contMinus: 1 } },
+          { id: 'c3', t: 'Bandingkan hasil ovitrap dengan pekan sebelumnya', fx: null },
+          { id: 'c4', t: 'Pangkas vegetasi dan ganti air pot tanaman tiap minggu', fx: { tv: 0.6 } }
+        ],
+        Danger: [
+          { id: 'd1', t: 'Gabungkan PSN, larvasida, dan pelibatan seluruh warga sekolah', fx: { cont: 0.25 } },
+          { id: 'd2', t: 'Tetapkan penanggung jawab & dukungan pimpinan sekolah', fx: null },
+          { id: 'd3', t: 'Bersihkan/pangkas vegetasi tinggi di sekitar titik', fx: { tv: 0.5 } },
+          { id: 'd4', t: 'Pantau rutin hingga indeks turun di bawah ambang batas', fx: null },
+          { id: 'd5', t: 'Fogging/adultisida hanya saat KLB oleh petugas kesehatan', fx: null },
+          { id: 'd6', t: 'Laporkan segera ke Puskesmas setempat', fx: null }
+        ]
+      },
+      cover: { roof: 'Atap', paved: 'Perkerasan', tall: 'Veg. tinggi', short: 'Veg. rendah', ground: 'Tanah', water: 'Genangan' },
+      condFmt: (tv, cont) => {
+        const c = cont === 0 ? 'Tidak ada wadah air terbuka' : `${cont} wadah air terbuka`;
+        const v = tv >= 40 ? 'vegetasi tinggi lebat' : tv >= 15 ? 'vegetasi tinggi sedang' : 'vegetasi tinggi rendah/nihil';
+        return `${c}, ${v} (${tv.toFixed(1)}%)`;
+      },
+      ui: {
+        school: 'Sekolah', period: 'Periode data', navigate: 'Navigasi', basemap: 'Peta dasar',
+        defaultTag: 'utama', applyPeriod: 'Terapkan periode', zoomSchool: '⤢ Zoom seluruh sekolah',
+        goPoint: 'Menuju titik ovitrap', selectPoint: 'Pilih titik…', goCoords: 'Menuju koordinat', go: 'Buka',
+        hot: 'rawan', dataLayers: 'Layer data', weatherLayer: 'Layer cuaca',
+        lyPoints: 'Titik ovitrap', lyPointsSub: 'warna = risiko',
+        lyBuf: 'Buffer 10 m', lyBufSub: 'radius geospasial',
+        lyTall: 'Kanopi vegetasi tinggi', lyTallSub: 'prediktor model',
+        lyCont: 'Wadah air terbuka', lyContSub: 'prediktor model',
+        showWeather: 'Tampilkan lapisan cuaca di peta', variable: 'Variabel',
+        varAll: 'Semua variabel (grafik)', varRain: 'Hujan harian (IMERG)', varRain14: 'Akumulasi hujan 14 hari (IMERG)',
+        varTemp7: 'Suhu rata-rata 7 hari (ERA5-Land)', varRh: 'Kelembapan relatif (ERA5-Land)',
+        weatherNote: 'Data cuaca berlaku untuk seluruh sekolah (IMERG ≈10 km, ERA5-Land 9 km), sehingga perbedaan antar titik berasal dari mikrolanskap 10 m.',
+        eggsPerDay: 'telur / hari', eggs: 'Telur', pred: 'Prediksi', score: 'Skor',
+        siteCond: 'Kondisi lokasi', microLand: 'Mikrolanskap · buffer 10 m (QGIS)',
+        recsTitle: 'Rekomendasi pengendalian · PSN', simBtn: id => `Simulasi pengendalian di ${id} →`,
+        sendPtWa: id => `Kirim laporan ${id} via WhatsApp`,
+        schoolSummary: 'Ringkasan sekolah', baseline: 'dasar', eggsPerPos: 'telur/trap positif', points: 'titik',
+        cautionDanger: 'Siaga+Bahaya', eggsPerPoint: 'Telur/hari per titik',
+        sortRisk: 'Risiko tertinggi', sortName: 'Nama titik', trends: 'Tren',
+        trOpi: 'OPI per putaran', trEdi: 'EDI per putaran', trRain: 'OPI vs curah hujan',
+        weatherSum: 'Ringkasan cuaca', rain14: 'Akumulasi hujan 14 hari (H)', temp7: 'Suhu rata-rata 7 hari (T7)',
+        meanRh: 'Kelembapan relatif rata-rata', weatherScore: 'Skor cuaca',
+        ws3: 'H ≥ P75 & T7 ≥ P50', ws2: 'Satu syarat terpenuhi', ws1: 'Belum memenuhi syarat',
+        sendSchoolWa: 'Kirim ringkasan sekolah via WhatsApp',
+        modelPred: 'Prediktor', modelNote: 'Koefisien demo — perbarui dengan hasil glmmTMB final dari R.',
+        eval: 'Evaluasi', evalAic: 'Perbandingan AICc', evalDharma: 'Residual DHARMa', evalOd: 'Overdispersi',
+        dharmaOk: '✓ Tidak ada penyimpangan residual signifikan',
+        overdisp: 'overdispersi', handled: 'tertangani',
+        transfer: 'Transferabilitas (leave-one-school-out)', trainOn: 'Latih di', testOn: 'Uji di',
+        bufNote: 'Buffer spasial 20 m diterapkan antara titik latih dan uji.',
+        flowWeb: 'Alur satu arah · tanpa umpan balik otomatis lapangan',
+        tabSim: 'Simulasi pengendalian', tabCalc: 'Status & log',
+        ovPoint: 'Titik ovitrap', ctrlAct: 'Tindakan pengendalian', chgInput: 'mengubah input model',
+        autoAct: '✦ Pilih tindakan sesuai risiko', eggsWkBefore: 'Telur/mgg awal', eggsWkAfter: 'Telur/mgg akhir',
+        reduction: 'Penurunan', applyMap: 'Terapkan ke peta', reset: 'Reset',
+        baseScore: 'Skor risiko dasar', tertile: 'tertil', total: 'Total', riskLevel: 'Tingkat risiko',
+        scoreNote: 'Aman 2–3 · Waspada 4 · Siaga 5 · Bahaya 6. Persentil vs klimatologi 2019–2025 (±15 hari).',
+        updWeather: '↻ Perbarui cuaca sekarang', updLog: 'Log pembaruan',
+        obsDate: 'Tanggal pengamatan', eggCountsLbl: 'Jumlah telur per ovitrap (kosongkan jika NA)',
+        valSave: 'Validasi & simpan (perbarui pratinjau Putaran 2)',
+        inputNote: 'Memeriksa format tanggal, nilai negatif, dan duplikat tanggal (2026-12-04, 2026-12-11). Ovitrap rusak/hilang dicatat NA.',
+        issuesFound: n => `${n} masalah ditemukan`,
+        savedOk: 'Tervalidasi & tersimpan di sesi ini',
+        savedSummary: (f, n) => `${f} hitungan tersimpan, ${n} dicatat NA.`,
+        sendInputWa: 'Kirim hasil input ini ke WhatsApp',
+        dlData: 'Data', dlFmt: 'Format', dlGo: 'Unduh',
+        dlRisk: 'Risiko per titik', dlRiskSub: '18 titik · koordinat, telur, laju, risiko, skor',
+        dlHist: 'Riwayat OPI / EDI', dlHistSub: '3 sekolah × 2 putaran',
+        dlModel: 'Hasil model', dlModelSub: 'Koefisien NB GLMM & AICc',
+        printPdf: 'Cetak PDF',
+        guideSteps: [
+          ['Pilih sekolah & periode', 'di menu Peta.', 'map'],
+          ['Klik titik ovitrap', 'untuk melihat telur/hari, tutupan lahan, & aksi PSN.', 'point'],
+          ['Cek menu Statistik', 'untuk OPI, EDI, peringkat titik, & skor cuaca.', 'stats'],
+          ['Input data mingguan', 'di Input data, lalu kirim laporan via WhatsApp.', 'input']
+        ],
+        colorLegend: 'Legenda warna',
+        simTag: was => `Simulasi · sebelumnya ${was}`,
+        waModalTitle: 'Kirim Laporan / Notifikasi WhatsApp',
+        waType: 'Jenis laporan',
+        waTypeSchool: 'Ringkasan Sekolah', waTypePoint: 'Detail Titik', waTypeAlert: 'Peringatan / Simulasi',
+        waPhone: 'Nomor WhatsApp tujuan (opsional)',
+        waPhonePh: 'Contoh: 081234567890 atau kosongkan untuk pilih kontak',
+        waPhoneHint: 'Otomatis ubah 08… → 628… sesuai format wa.me. Kosongkan jika ingin memilih grup/kontak langsung di WhatsApp.',
+        waMsg: 'Pratinjau pesan (bisa diedit)',
+        waSendNow: 'Buka WhatsApp & Kirim (wa.me)',
+        waCopy: 'Salin teks', waCopied: 'Tersalin!'
+      }
+    },
+    en: {
+      pageTitle: 'AedesWatch — School-level dengue vector risk WebGIS',
+      subtitle: 'School-level dengue vector risk WebGIS',
+      viewing: 'Viewing',
+      schoolStatus: 'School status',
+      schoolStatusTip: 'Interim rule: school status = highest point level',
+      searchPlaceholder: 'Search school, point, zone…',
+      waBtn: 'WA Report',
+      closePanel: 'Toggle panel',
+      bmSat: 'Satellite', bmPlan: 'Floor plan', bmRisk: 'Risk map',
+      bmSatDesc: 'Google imagery', bmPlanDesc: 'OpenStreetMap', bmRiskDesc: 'Plain + heat',
+      weatherHud: (per, h, t7, rh) => `<b>Weather (${per}):</b> Rain 14d <b>${h} mm</b> · Temp 7d <b>${t7}°C</b> · RH <b>${rh}%</b>`,
+      risk: {
+        Safe:    { label: 'Safe',    tag: 'Routine prevention' },
+        Alert:   { label: 'Alert',   tag: 'Plan & manage breeding sites' },
+        Caution: { label: 'Caution', tag: 'Targeted source reduction' },
+        Danger:  { label: 'Danger',  tag: 'Integrated full priority' }
+      },
+      zones: {
+        Z1: 'Indoors',
+        Z2: 'Semi-open',
+        Z3: 'Shaded courtyard',
+        Z4: 'Unshaded yard',
+        Z5: 'Gutter or back area',
+        Z6: 'Fence line'
+      },
+      schools: { S1: 'MIN 1 Malang City', S2: 'MTsN 1 Malang City', S3: 'MAN 2 Malang City' },
+      periods: {
+        R1: { label: 'Round 1', nice: 'Nov 27 – Dec 4' },
+        R2: { label: 'Round 2', nice: 'Dec 4 – 11' }
+      },
+      tabs: {
+        map:      { l: 'Map',            t: 'Map and data period' },
+        layers:   { l: 'Layer',          t: 'Layers and variables' },
+        point:    { l: 'Point info',     t: 'Ovitrap point info' },
+        stats:    { l: 'Statistics',     t: 'Statistics and ranking' },
+        model:    { l: 'Model',          t: 'Model and accuracy' },
+        shadow:   { l: 'Digital shadow', t: 'Digital shadow and dynamic status' },
+        input:    { l: 'Data input',     t: 'Weekly data input' },
+        download: { l: 'Download',       t: 'Download data' },
+        guide:    { l: 'Guide',          t: 'User guide' },
+        sources:  { l: 'Sources',        t: 'Data sources' }
+      },
+      actions: {
+        Safe: [
+          { id: 's1', t: 'Routine PSN 3M Plus — drain, cover, recycle used items', fx: { cont: 0.5 } },
+          { id: 's2', t: 'Year-round source reduction and larvicide', fx: null },
+          { id: 's3', t: 'Student education on breeding sites', fx: null },
+          { id: 's4', t: 'Periodic ovitrap monitoring', fx: null }
+        ],
+        Alert: [
+          { id: 'a1', t: 'Draw up a control plan for the point', fx: null },
+          { id: 'a2', t: 'Students, teachers and school jumantik drain water & dispose of containers', fx: { cont: 0.4 } },
+          { id: 'a3', t: 'Larvicide for reservoirs that are hard to drain', fx: null },
+          { id: 'a4', t: 'Re-inspect next week', fx: null }
+        ],
+        Caution: [
+          { id: 'c1', t: 'Strengthen source reduction; inspect more often', fx: { cont: 0.7 } },
+          { id: 'c2', t: 'Drain and cover reservoirs; larvicide where they cannot be drained', fx: { contMinus: 1 } },
+          { id: 'c3', t: 'Compare ovitrap results with the previous week', fx: null },
+          { id: 'c4', t: 'Trim vegetation and change plant-pot water weekly', fx: { tv: 0.6 } }
+        ],
+        Danger: [
+          { id: 'd1', t: 'Combine source reduction, larvicide and school involvement', fx: { cont: 0.25 } },
+          { id: 'd2', t: 'Assign responsible persons and secure school support', fx: null },
+          { id: 'd3', t: 'Clear tall vegetation around the point', fx: { tv: 0.5 } },
+          { id: 'd4', t: 'Monitor until the index falls below the threshold', fx: null },
+          { id: 'd5', t: 'Adulticide / fogging only during an outbreak, by health officers', fx: null },
+          { id: 'd6', t: 'Report to the puskesmas', fx: null }
+        ]
+      },
+      cover: { roof: 'Roof', paved: 'Paved', tall: 'Tall veg', short: 'Short veg', ground: 'Ground', water: 'Water' },
+      condFmt: (tv, cont) => {
+        const c = cont === 0 ? 'No open water-filled containers' : `${cont} open water-filled container(s)`;
+        const v = tv >= 40 ? 'dense tall vegetation' : tv >= 15 ? 'moderate tall vegetation' : 'low/no tall vegetation';
+        return `${c}, ${v} (${tv.toFixed(1)}%)`;
+      },
+      ui: {
+        school: 'School', period: 'Data period', navigate: 'Navigate', basemap: 'Basemap',
+        defaultTag: 'default', applyPeriod: 'Apply period', zoomSchool: '⤢ Zoom to entire school',
+        goPoint: 'Go to ovitrap point', selectPoint: 'Select point…', goCoords: 'Go to coordinates', go: 'Go',
+        hot: 'hot', dataLayers: 'Data layers', weatherLayer: 'Weather layer',
+        lyPoints: 'Ovitrap points', lyPointsSub: 'color = risk',
+        lyBuf: 'Buffer 10 m', lyBufSub: 'geospatial radius',
+        lyTall: 'Tall vegetation canopy', lyTallSub: 'model predictor',
+        lyCont: 'Open water-filled containers', lyContSub: 'model predictor',
+        showWeather: 'Show weather on map', variable: 'Variable',
+        varAll: 'All variables (chart)', varRain: 'Daily rainfall (IMERG)', varRain14: '14-day cumulative rainfall (IMERG)',
+        varTemp7: '7-day mean temperature (ERA5-Land)', varRh: 'Relative humidity (ERA5-Land)',
+        weatherNote: 'Weather values apply to the whole school (IMERG ≈10 km, ERA5-Land 9 km), so differences between points come from the 10 m micro-landscape.',
+        eggsPerDay: 'eggs / day', eggs: 'Eggs', pred: 'Pred', score: 'Score',
+        siteCond: 'Site condition', microLand: 'Micro-landscape · 10 m buffer (QGIS)',
+        recsTitle: 'Control recommendations · PSN', simBtn: id => `Simulate control at ${id} →`,
+        sendPtWa: id => `Send ${id} report via WhatsApp`,
+        schoolSummary: 'School summary', baseline: 'baseline', eggsPerPos: 'eggs/pos trap', points: 'points',
+        cautionDanger: 'Caution+Danger', eggsPerPoint: 'Eggs/day per point',
+        sortRisk: 'Highest risk', sortName: 'Point name', trends: 'Trends',
+        trOpi: 'OPI by round', trEdi: 'EDI by round', trRain: 'OPI vs rainfall',
+        weatherSum: 'Weather summary', rain14: '14-day cumulative rainfall (H)', temp7: '7-day mean temperature (T7)',
+        meanRh: 'Mean relative humidity', weatherScore: 'Weather score',
+        ws3: 'H ≥ P75 & T7 ≥ P50', ws2: 'One condition met', ws1: 'Neither met',
+        sendSchoolWa: 'Send school summary via WhatsApp',
+        modelPred: 'Predictor', modelNote: 'Demo coefficients — update with fitted glmmTMB output from R once finalized.',
+        eval: 'Evaluation', evalAic: 'AICc comparison', evalDharma: 'DHARMa residuals', evalOd: 'Overdispersion',
+        dharmaOk: '✓ No significant residual deviation',
+        overdisp: 'overdispersed', handled: 'handled',
+        transfer: 'Transferability (leave-one-school-out)', trainOn: 'Train on', testOn: 'Test on',
+        bufNote: '20 m spatial buffer applied between training and test points.',
+        flowWeb: 'one-way flow · no automatic field feedback',
+        tabSim: 'Control simulation', tabCalc: 'Status & log',
+        ovPoint: 'Ovitrap point', ctrlAct: 'Control actions', chgInput: 'changes model input',
+        autoAct: '✦ Choose actions based on risk', eggsWkBefore: 'Eggs/wk before', eggsWkAfter: 'Eggs/wk after',
+        reduction: 'Reduction', applyMap: 'Apply to map', reset: 'Reset',
+        baseScore: 'Baseline risk score', tertile: 'tertile', total: 'Total', riskLevel: 'Risk level',
+        scoreNote: 'Safe 2–3 · Alert 4 · Caution 5 · Danger 6. Percentiles vs 2019–2025 climatology (±15 days).',
+        updWeather: '↻ Update weather now', updLog: 'Update log',
+        obsDate: 'Observation date', eggCountsLbl: 'Egg counts per ovitrap (leave blank for NA)',
+        valSave: 'Validate and save (updates Round 2 preview)',
+        inputNote: 'Checks date format, negative counts, and duplicate dates (2026-12-04, 2026-12-11). Missing/damaged ovitraps are stored as NA.',
+        issuesFound: n => `${n} issue(s) found`,
+        savedOk: 'Validated & saved to session',
+        savedSummary: (f, n) => `${f} counts recorded, ${n} recorded as NA.`,
+        sendInputWa: 'Send these counts via WhatsApp',
+        dlData: 'Data', dlFmt: 'Format', dlGo: 'Download',
+        dlRisk: 'Risk per point', dlRiskSub: '18 points · coords, eggs, rate, risk, score',
+        dlHist: 'OPI / EDI history', dlHistSub: '3 schools × 2 rounds',
+        dlModel: 'Model results', dlModelSub: 'NB GLMM coefficients & AICc',
+        printPdf: 'Print PDF',
+        guideSteps: [
+          ['Choose a school and period', 'in the Map menu.', 'map'],
+          ['Click an ovitrap point', 'to inspect eggs/day, land cover, and PSN actions.', 'point'],
+          ['Check Statistics', 'for OPI, EDI, point ranking, and weather scores.', 'stats'],
+          ['Enter weekly counts', 'in Data input and share reports via WhatsApp.', 'input']
+        ],
+        colorLegend: 'Colour legend',
+        simTag: was => `Simulated · was ${was}`,
+        waModalTitle: 'Send WhatsApp Notification / Report',
+        waType: 'Report type',
+        waTypeSchool: 'School Summary', waTypePoint: 'Point Detail', waTypeAlert: 'Alert / Simulation',
+        waPhone: 'Recipient WhatsApp number (optional)',
+        waPhonePh: 'e.g. 081234567890 or leave blank to choose contact',
+        waPhoneHint: 'Automatically formats 08… → 628… for wa.me. Leave empty to pick any contact or group directly in WhatsApp.',
+        waMsg: 'Message preview (editable)',
+        waSendNow: 'Open WhatsApp & Send (wa.me)',
+        waCopy: 'Copy text', waCopied: 'Copied!'
+      }
+    }
+  };
+
+  const RISK_STYLE = {
+    Safe:    { c: '#3E9B5F', soft: '#DCEFD9', ink: '#1F5A33' },
+    Alert:   { c: '#E8B521', soft: '#FBEFC4', ink: '#7A5A00' },
+    Caution: { c: '#EE7B2A', soft: '#FCDDC4', ink: '#8A3B05' },
+    Danger:  { c: '#D7352A', soft: '#F7D1CC', ink: '#7E1610' }
+  };
+  const LEVELS = ['Safe', 'Alert', 'Caution', 'Danger'];
+
+  const SCHOOLS = [
+    { id: 'S1', short: 'MIN 1'  },
+    { id: 'S2', short: 'MTsN 1' },
+    { id: 'S3', short: 'MAN 2'  }
+  ];
+
+  const PERIODS = [
+    { id: 'R1', start: '2026-11-27', end: '2026-12-04' },
+    { id: 'R2', start: '2026-12-04', end: '2026-12-11' }
+  ];
+
+  const MODEL = { b0: 0.15, bTall: 0.030, bCont: 0.28, se0: 0.21, seTall: 0.009, seCont: 0.071, sigmaSite: 0.41, theta: 2.7 };
+  const predict = (tv, cont) => Math.exp(MODEL.b0 + MODEL.bTall * tv + MODEL.bCont * cont);
+
+  const RAW = [
+    ["S1","Z1",-7.961461,112.622641,12.73,[0,0],[8,18],{roof:87.3,paved:0,tall:12.7,short:0,ground:0,water:0}],
+    ["S1","Z2",-7.961903,112.622316,0,[1,0],[null,68],{roof:100,paved:0,tall:0,short:0,ground:0,water:0}],
+    ["S1","Z3",-7.961495,112.622843,31.73,[0,0],[18,33],{roof:21.6,paved:0,tall:31.7,short:46.6,ground:0,water:0}],
+    ["S1","Z4",-7.961818,112.622652,0,[1.5,0],[56,97],{roof:100,paved:0,tall:0,short:0,ground:0,water:0}],
+    ["S1","Z5",-7.961877,112.622478,0,[0.5,0],[2,16],{roof:100,paved:0,tall:0,short:0,ground:0,water:0}],
+    ["S1","Z6",-7.961333,112.622979,70,[1,0],[16,46],{roof:30,paved:0,tall:70,short:0,ground:0,water:0}],
+    ["S2","Z1",-7.961479,112.622313,2.54,[0,0],[18,26],{roof:97.5,paved:0,tall:2.5,short:0,ground:0,water:0}],
+    ["S2","Z2",-7.961667,112.622258,0,[1.5,0],[26,63],{roof:100,paved:0,tall:0,short:0,ground:0,water:0}],
+    ["S2","Z3",-7.962043,112.621684,3.76,[0,0],[23,28],{roof:96.2,paved:0,tall:3.8,short:0,ground:0,water:0}],
+    ["S2","Z4",-7.96153,112.621731,0,[1,0],[80,75],{roof:20.4,paved:79.6,tall:0,short:0,ground:0,water:0}],
+    ["S2","Z5",-7.961443,112.622244,37.98,[1.5,0],[82,26],{roof:62,paved:0,tall:38,short:0,ground:0,water:0}],
+    ["S2","Z6",-7.961197,112.622465,35.55,[1,0],[16,47],{roof:64.5,paved:0,tall:35.5,short:0,ground:0,water:0}],
+    ["S3","Z1",-7.961613,112.621845,19.65,[0,0],[76,14],{roof:79.7,paved:0.7,tall:19.6,short:0,ground:0,water:0}],
+    ["S3","Z2",-7.960784,112.621641,0,[0.5,0],[37,26],{roof:100,paved:0,tall:0,short:0,ground:0,water:0}],
+    ["S3","Z3",-7.961571,112.621691,0,[2,0],[53,69],{roof:34.7,paved:65.3,tall:0,short:0,ground:0,water:0}],
+    ["S3","Z4",-7.961247,112.621737,96.94,[0,0],[15,37],{roof:3.1,paved:0,tall:96.9,short:0,ground:0,water:0}],
+    ["S3","Z5",-7.961121,112.62158,7.14,[1.5,0],[19,16],{roof:92.9,paved:0,tall:7.1,short:0,ground:0,water:0}],
+    ["S3","Z6",-7.96086,112.622249,100,[0.5,0],[73,87],{roof:0,paved:0,tall:100,short:0,ground:0,water:0}]
+  ];
+
+  const POINTS = RAW.map(([school, zone, lat, lon, tv, cont, eggs, cover]) => ({
+    id: `${school}-${zone}`, school, zone, lat, lon, tv, cont, eggs, days: [7, 7], cover
+  }));
+
+  const allPreds = POINTS.flatMap(p => [predict(p.tv, p.cont[0]), predict(p.tv, p.cont[1])]).sort((a, b) => a - b);
+  const T1 = allPreds[11], T2 = allPreds[23];
+  const baselineScore = pred => (pred <= T1 + 1e-9 ? 1 : pred <= T2 + 1e-9 ? 2 : 3);
+  const levelFromTotal = t => (t <= 3 ? 'Safe' : t === 4 ? 'Alert' : t === 5 ? 'Caution' : 'Danger');
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rnd = mulberry32(42);
+  const WEATHER = [];
+  const d0 = new Date('2026-10-25T00:00:00');
+  for (let i = 0; i < 50; i++) {
+    const d = new Date(d0.getTime() + i * 864e5);
+    const wet = i > 30 ? 0.72 : 0.55;
+    const rain = rnd() < wet ? +(rnd() * rnd() * (i > 30 ? 34 : 24)).toFixed(1) : 0;
+    const temp = +(24.6 + Math.sin(i / 6) * 0.6 + (i > 36 ? 0.7 : 0) + (rnd() - 0.5) * 1.2).toFixed(1);
+    const rh = +(78 + rain * 0.35 + (rnd() - 0.5) * 6).toFixed(0);
+    WEATHER.push({ date: d.toISOString().slice(0, 10), rain, temp, rh });
+  }
+  const PCT = { R1: { H: 77, T7: 42 }, R2: { H: 86, T7: 61 } };
+  const idxOf = date => Math.max(13, WEATHER.findIndex(w => w.date === date));
+  function weatherSummary(endDate) {
+    const e = idxOf(endDate);
+    const H = WEATHER.slice(e - 13, e + 1).reduce((s, w) => s + w.rain, 0);
+    const T7 = WEATHER.slice(e - 6, e + 1).reduce((s, w) => s + w.temp, 0) / 7;
+    const RH = WEATHER.slice(e - 6, e + 1).reduce((s, w) => s + w.rh, 0) / 7;
+    return { H: +H.toFixed(1), T7: +T7.toFixed(1), RH: Math.round(RH), today: WEATHER[e] };
+  }
+  function weatherScore(pid) {
+    const p = PCT[pid] || PCT.R2;
+    const a = p.H >= 75, b = p.T7 >= 50;
+    return a && b ? 3 : (a || b ? 2 : 1);
+  }
+
+  const state = {
+    lang: localStorage.getItem('aw_lang') || 'id',
+    tab: 'map',
+    panelOpen: true,
+    school: 'S1',
+    period: 'R2',
+    customPeriod: null,
+    d1: '2026-12-04',
+    d2: '2026-12-11',
+    basemap: 'satellite',
+    selected: null,
+    layers: { points: true, buffer: true, tall: false, containers: false, weather: true },
+    variable: 'rain',
+    sort: 'risk',
+    trend: 'opi',
+    modelEval: 'aic',
+    modelTrain: 'S1+S2',
+    shadowTab: 'sim',
+    simSchool: 'S1',
+    simPoint: 'S1-Z6',
+    simActions: [],
+    simMap: {},
+    dlData: 'risk',
+    dlFmt: 'csv',
+    waType: 'school',
+    waPhone: localStorage.getItem('aw_wa_phone') || '',
+    log: [
+      { t: '2026-12-11 07:05 WIB', m: 'Ovitrap Round 2 / Putaran 2 loaded (18 points, 3 schools).' },
+      { t: '2026-12-11 01:00 WIB', m: 'IMERG Late daily rainfall synced via GitHub Actions.' },
+      { t: '2026-12-06 01:00 WIB', m: 'ERA5-Land 7-day temp & dew point updated (5-day lag).' },
+      { t: '2026-11-27 08:00 WIB', m: 'NB GLMM baseline coefficients loaded (demo).' }
+    ]
+  };
+
+  const L_ = () => I18N[state.lang];
+  const U_ = () => I18N[state.lang].ui;
+  const schoolName = sid => L_().schools[sid];
+  const zoneName = z => L_().zones[z];
+  const riskLabel = lvl => L_().risk[lvl].label;
+  const riskTag = lvl => L_().risk[lvl].tag;
+  const periodLabel = pid => L_().periods[pid].label;
+  const periodNice = pid => L_().periods[pid].nice;
+  const allActions = () => Object.values(L_().actions).flat();
+
+  function pointStatus(pt, pid, overridePred) {
+    const ri = pid === 'R1' ? 0 : 1;
+    const cont = pt.cont[ri];
+    const pred = overridePred != null ? overridePred : predict(pt.tv, cont);
+    const bs = baselineScore(pred);
+    const ws = weatherScore(pid);
+    const total = bs + ws;
+    const eggs = pt.eggs[ri];
+    return {
+      bs, ws, total, level: levelFromTotal(total),
+      eggs, rate: eggs == null ? null : eggs / pt.days[ri],
+      pred, cont, cond: L_().condFmt(pt.tv, cont)
+    };
+  }
+
+  function schoolIndex(sid, pid) {
+    const ri = pid === 'R1' ? 0 : 1;
+    const pts = POINTS.filter(p => p.school === sid);
+    const valid = pts.filter(p => p.eggs[ri] != null);
+    const pos = valid.filter(p => p.eggs[ri] > 0);
+    const total = pos.reduce((s, p) => s + p.eggs[ri], 0);
+    const opi = valid.length ? (pos.length / valid.length) * 100 : 0;
+    const edi = pos.length ? total / pos.length : 0;
+    const hi = pts.filter(p => ['Caution', 'Danger'].includes(pointStatus(p, pid).level)).length;
+    return { opi, edi, hi, n: pts.length, valid: valid.length };
+  }
+
+  function simulate(pt, pid, actionIds) {
+    const ri = pid === 'R1' ? 0 : 1;
+    let tv = pt.tv, cont = pt.cont[ri];
+    const acts = allActions();
+    actionIds.forEach(id => {
+      const a = acts.find(x => x.id === id);
+      if (!a || !a.fx) return;
+      if (a.fx.cont != null) cont *= a.fx.cont;
+      if (a.fx.contMinus) cont = Math.max(0, cont - a.fx.contMinus);
+      if (a.fx.tv != null) tv *= a.fx.tv;
+    });
+    return { tv, cont, pred: predict(tv, cont) };
+  }
+
+  const REFS = 'Montenegro-Quiñonez et al. (2023); Liu & Liu (2020); Sim et al. (2020); Guo et al. (2020)';
+
+  const map = L.map('map', { zoomControl: true }).setView([-7.9616, 112.6226], 18);
+  const TILES = {
+    satellite: L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', { maxZoom: 21, attribution: 'Google Satellite' }),
+    plan:      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 20, attribution: '© OpenStreetMap' }),
+    risk:      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 20, attribution: '© CARTO' })
+  };
+  let activeTile = TILES.satellite.addTo(map);
+
+  const grpHalo = L.layerGroup().addTo(map);
+  const grpBuffer = L.layerGroup().addTo(map);
+  const grpTall = L.layerGroup().addTo(map);
+  const grpCont = L.layerGroup().addTo(map);
+  const grpPoints = L.layerGroup().addTo(map);
+
+  map.on('mousemove', e => {
+    document.getElementById('hud-coords').textContent = `${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+  });
+
+  function setBasemap(bm) {
+    state.basemap = bm;
+    map.removeLayer(activeTile);
+    activeTile = TILES[bm].addTo(map);
+    document.querySelectorAll('#hud-bm button').forEach(b => b.classList.toggle('on', b.dataset.bm === bm));
+    renderMapLayers();
+    if (state.tab === 'map') renderPanel();
+  }
+
+  function zoomToSchool(sid) {
+    const pts = POINTS.filter(p => p.school === sid).map(p => [p.lat, p.lon]);
+    if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.35), { maxZoom: 19 });
+  }
+
+  function goToPoint(id) {
+    const p = POINTS.find(x => x.id === id);
+    if (!p) return;
+    state.school = p.school;
+    state.selected = p.id;
+    map.setView([p.lat, p.lon], 19, { animate: true });
+    renderAll();
+  }
+
+  function renderMapLayers() {
+    grpHalo.clearLayers(); grpBuffer.clearLayers();
+    grpTall.clearLayers(); grpCont.clearLayers(); grpPoints.clearLayers();
+
+    const ri = state.period === 'R1' ? 0 : 1;
+    const u = U_();
+
+    POINTS.forEach(p => {
+      const baseSt = pointStatus(p, state.period);
+      const sim = state.simMap[p.id];
+      const level = sim ? sim.level : baseSt.level;
+      const R = RISK_STYLE[level];
+      const mine = p.school === state.school;
+      const isSel = p.id === state.selected;
+
+      if (state.basemap === 'risk') {
+        L.circle([p.lat, p.lon], {
+          radius: 26, stroke: false, fillColor: R.c,
+          fillOpacity: mine ? 0.24 : 0.08, interactive: false
+        }).addTo(grpHalo);
+      }
+
+      if (state.layers.buffer) {
+        L.circle([p.lat, p.lon], {
+          radius: 10, color: R.c, weight: mine ? 1.5 : 1,
+          dashArray: '4 4', opacity: mine ? 0.85 : 0.3,
+          fillColor: R.c, fillOpacity: mine ? 0.14 : 0.04, interactive: false
+        }).addTo(grpBuffer);
+      }
+
+      if (state.layers.tall && p.tv > 0) {
+        L.circle([p.lat, p.lon], {
+          radius: Math.max(2.5, (p.tv / 100) * 10),
+          color: '#1D5626', weight: 1.5, fillColor: '#2F7D3A',
+          fillOpacity: 0.38, interactive: false
+        }).addTo(grpTall);
+      }
+
+      if (state.layers.containers && p.cont[ri] > 0) {
+        L.circleMarker([p.lat + 0.00004, p.lon + 0.00004], {
+          radius: 5 + p.cont[ri] * 2, color: '#fff', weight: 1.5,
+          fillColor: '#1E6FBF', fillOpacity: 0.9, interactive: false
+        }).addTo(grpCont);
+      }
+
+      if (state.layers.points) {
+        const m = L.circleMarker([p.lat, p.lon], {
+          radius: isSel ? 11 : (mine ? 9 : 6.5),
+          color: isSel ? '#2B1D14' : '#ffffff',
+          weight: isSel ? 3 : 2.5,
+          fillColor: R.c,
+          fillOpacity: mine ? 0.96 : 0.45
+        }).addTo(grpPoints);
+
+        if (mine || isSel) {
+          m.bindTooltip(p.zone, { permanent: true, direction: 'top', offset: [0, -10], className: 'aw-marker-label' });
+        }
+
+        const simNote = sim && sim.level !== baseSt.level
+          ? `<div style="color:#D8432F;font-size:11px;font-weight:600">${u.simTag(riskLabel(baseSt.level))}</div>` : '';
+        m.bindPopup(`
+          <div style="min-width:195px;font-family:Inter,sans-serif">
+            <div style="font-family:JetBrains Mono,monospace;font-size:11px;color:#6F5E52;font-weight:700">${p.id} · ${zoneName(p.zone)}</div>
+            <div style="margin:5px 0">
+              <span style="background:${R.c};color:#fff;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700">${riskLabel(level)}</span>
+            </div>
+            ${simNote}
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0;font-size:11px;background:#F6F2EA;padding:6px;border-radius:6px">
+              <div><small style="color:#6F5E52;display:block">${u.eggsPerDay}</small><b>${baseSt.rate == null ? 'NA' : baseSt.rate.toFixed(1)}</b></div>
+              <div><small style="color:#6F5E52;display:block">${u.pred}</small><b>${baseSt.pred.toFixed(1)}</b></div>
+              <div><small style="color:#6F5E52;display:block">${u.score}</small><b>${baseSt.bs}+${baseSt.ws}=${baseSt.total}</b></div>
+            </div>
+            <div style="font-size:11px;color:#6F5E52">${baseSt.cond}</div>
+          </div>
+        `);
+
+        m.on('click', () => {
+          state.selected = p.id;
+          state.school = p.school;
+          if (state.tab !== 'point') state.tab = 'point';
+          state.panelOpen = true;
+          renderAll();
+        });
+      }
+    });
+
+    const per = PERIODS.find(x => x.id === state.period);
+    const W = weatherSummary(per.end);
+    const tint = document.getElementById('weather-tint');
+    if (state.layers.weather && state.variable !== 'all') {
+      const col = state.variable === 'temp7' ? '242,104,60' : state.variable === 'rh' ? '43,163,155' : '58,123,213';
+      tint.style.background = `rgba(${col}, 0.14)`;
+    } else {
+      tint.style.background = 'transparent';
+    }
+    document.getElementById('hud-weather').innerHTML = L_().weatherHud(periodLabel(state.period), W.H, W.T7, W.RH);
+  }
+
+  const TAB_ICONS = [
+    { id: 'map',      ic: 'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z' },
+    { id: 'layers',   ic: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5' },
+    { id: 'point',    ic: 'M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z' },
+    { id: 'stats',    ic: 'M4 20V10M10 20V4M16 20v-7M22 20H2' },
+    { id: 'model',    ic: 'M4 18c3-9 6-12 8-12s4 6 8 12M4 18h16' },
+    { id: 'shadow',   ic: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18' },
+    { id: 'input',    ic: 'M12 4v12M6 10l6 6 6-6M4 20h16' },
+    { id: 'download', ic: 'M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4M12 3v12M7 10l5 5 5-5' },
+    { id: 'guide',    ic: 'M12 2a10 10 0 100 20 10 10 0 000-20zm0 14h.01M9.5 9a2.5 2.5 0 015 0c0 2-2.5 2-2.5 4' },
+    { id: 'sources',  ic: 'M4 6h16M4 12h16M4 18h16' }
+  ];
+
+  function renderDock() {
+    const el = document.getElementById('dock');
+    el.innerHTML = TAB_ICONS.map(t => {
+      const meta = L_().tabs[t.id];
+      return `
+        <button class="aw-dk ${state.tab === t.id && state.panelOpen ? 'on' : ''}" data-tab="${t.id}" title="${meta.t}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${t.ic}"/></svg>
+          <span>${meta.l}</span>
+        </button>
+      `;
+    }).join('');
+    el.querySelectorAll('button').forEach(b => b.onclick = () => {
+      const id = b.dataset.tab;
+      if (state.tab === id && state.panelOpen) state.panelOpen = false;
+      else { state.tab = id; state.panelOpen = true; }
+      renderAll();
+      setTimeout(() => map.invalidateSize(), 220);
+    });
+  }
+
+  function renderHeader() {
+    const lang = L_();
+    document.documentElement.lang = state.lang;
+    document.title = lang.pageTitle;
+    document.getElementById('hdr-sub').textContent = lang.subtitle;
+    document.getElementById('hdr-viewing-lbl').textContent = lang.viewing;
+    document.getElementById('hdr-status-lbl').textContent = lang.schoolStatus;
+    document.getElementById('hdr-status').title = lang.schoolStatusTip;
+    document.getElementById('search-input').placeholder = lang.searchPlaceholder;
+    document.getElementById('hdr-wa-txt').textContent = lang.waBtn;
+    document.getElementById('panel-close').title = lang.closePanel;
+    document.getElementById('hud-bm-sat').textContent = lang.bmSat;
+    document.getElementById('hud-bm-plan').textContent = lang.bmPlan;
+    document.getElementById('hud-bm-risk').textContent = lang.bmRisk;
+
+    document.querySelectorAll('#lang-switch button').forEach(b => {
+      b.classList.toggle('on', b.dataset.lang === state.lang);
+    });
+
+    document.getElementById('hud-legend').innerHTML = LEVELS.map(l =>
+      `<span><i style="background:${RISK_STYLE[l].c}"></i>${riskLabel(l)}</span>`
+    ).join('');
+
+    document.getElementById('hdr-school').textContent = schoolName(state.school);
+    document.getElementById('hdr-period').textContent = state.customPeriod
+      ? `${state.d1} – ${state.d2}` : `${periodLabel(state.period)} · ${periodNice(state.period)}`;
+
+    const pts = POINTS.filter(p => p.school === state.school);
+    const counts = { Safe: 0, Alert: 0, Caution: 0, Danger: 0 };
+    pts.forEach(p => {
+      const lvl = state.simMap[p.id]?.level || pointStatus(p, state.period).level;
+      counts[lvl]++;
+    });
+    const worst = ['Danger', 'Caution', 'Alert', 'Safe'].find(l => counts[l] > 0) || 'Safe';
+    const R = RISK_STYLE[worst];
+    const badge = document.getElementById('hdr-status');
+    badge.style.setProperty('--rc', R.c);
+    badge.style.setProperty('--rs', R.soft);
+    badge.style.setProperty('--ri', R.ink);
+    document.getElementById('hdr-status-txt').textContent = riskLabel(worst);
+    document.getElementById('hdr-status-bars').innerHTML = LEVELS.map(l =>
+      `<span title="${counts[l]} ${riskLabel(l)}" style="flex:${counts[l] || 0.001};background:${RISK_STYLE[l].c}"></span>`
+    ).join('');
+  }
+
+  const chipHtml = (lvl) => {
+    const R = RISK_STYLE[lvl];
+    return `<span class="aw-chip" style="background:${R.soft};color:${R.ink};--rc:${R.c}"><i></i>${riskLabel(lvl)}</span>`;
+  };
+
+  function normalizeWaPhone(raw) {
+    let digits = (raw || '').replace(/[^\d]/g, '');
+    if (!digits) return '';
+    if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+    return digits;
+  }
+
+  function buildWaMessage(type) {
+    const idLang = state.lang === 'id';
+    const per = PERIODS.find(x => x.id === state.period);
+    const W = weatherSummary(per.end);
+    const scName = schoolName(state.school);
+    const perTxt = state.customPeriod ? `${state.d1} – ${state.d2}` : `${periodLabel(state.period)} (${periodNice(state.period)})`;
+
+    if (type === 'point') {
+      const pts = POINTS.filter(p => p.school === state.school);
+      const p = POINTS.find(x => x.id === state.selected) || pts[0];
+      const st = pointStatus(p, state.period);
+      const sim = state.simMap[p.id];
+      const effLvl = sim ? sim.level : st.level;
+      const acts = L_().actions[effLvl].map((a, i) => `${i + 1}. ${a.t}`).join('\n');
+      const gmaps = `https://maps.google.com/?q=${p.lat},${p.lon}`;
+      return idLang
+        ? `*[AedesWatch] Laporan Titik Ovitrap*\nSekolah: ${scName}\nTitik: ${p.id} (${zoneName(p.zone)})\nPeriode: ${perTxt}\nStatus Risiko: *${riskLabel(effLvl).toUpperCase()}* (Skor ${st.bs}+${st.ws}=${st.total})\nTelur: ${st.eggs ?? 'NA'} (${st.rate == null ? 'NA' : st.rate.toFixed(1)} telur/hari)\nKondisi: ${st.cond}\nLokasi: ${gmaps}\n\n*Rekomendasi PSN:*\n${acts}`
+        : `*[AedesWatch] Ovitrap Point Report*\nSchool: ${scName}\nPoint: ${p.id} (${zoneName(p.zone)})\nPeriod: ${perTxt}\nRisk Status: *${riskLabel(effLvl).toUpperCase()}* (Score ${st.bs}+${st.ws}=${st.total})\nEggs: ${st.eggs ?? 'NA'} (${st.rate == null ? 'NA' : st.rate.toFixed(1)} eggs/day)\nCondition: ${st.cond}\nLocation: ${gmaps}\n\n*PSN Recommendations:*\n${acts}`;
+    }
+
+    if (type === 'alert') {
+      const p = POINTS.find(x => x.id === state.simPoint) || POINTS.find(x => x.school === state.school);
+      const st = pointStatus(p, state.period);
+      const sim = simulate(p, state.period, state.simActions);
+      const after = pointStatus(p, state.period, sim.pred);
+      const red = Math.max(0, (1 - sim.pred / st.pred) * 100);
+      const chosen = state.simActions.length
+        ? L_().actions[st.level].filter(a => state.simActions.includes(a.id)).map(a => `- ${a.t}`).join('\n')
+        : (idLang ? '- Belum ada tindakan dipilih (Peringatan dini langsung)' : '- No actions selected yet (Direct early warning)');
+      return idLang
+        ? `*[AedesWatch] Notifikasi Peringatan & Simulasi PSN*\nSekolah: ${schoolName(p.school)}\nTitik Prioritas: ${p.id} (${zoneName(p.zone)})\nPeriode: ${perTxt}\nRisiko Awal: *${riskLabel(st.level)}* (${(st.pred * 7).toFixed(0)} telur/mgg)\nProyeksi Setelah Aksi: *${riskLabel(after.level)}* (${(sim.pred * 7).toFixed(0)} telur/mgg, turun ${red.toFixed(0)}%)\n\n*Rencana Aksi:*\n${chosen}\n\nMohon tindak lanjut tim sekolah / Puskesmas.`
+        : `*[AedesWatch] Early Warning & Control Simulation*\nSchool: ${schoolName(p.school)}\nPriority Point: ${p.id} (${zoneName(p.zone)})\nPeriod: ${perTxt}\nBaseline Risk: *${riskLabel(st.level)}* (${(st.pred * 7).toFixed(0)} eggs/wk)\nProjected After Action: *${riskLabel(after.level)}* (${(sim.pred * 7).toFixed(0)} eggs/wk, -${red.toFixed(0)}%)\n\n*Action Plan:*\n${chosen}\n\nPlease follow up with school team / Puskesmas.`;
+    }
+
+    const idx = schoolIndex(state.school, state.period);
+    const pts = POINTS.filter(p => p.school === state.school).map(p => ({ p, st: pointStatus(p, state.period) }));
+    const worst = ['Danger', 'Caution', 'Alert', 'Safe'].find(l => pts.some(x => (state.simMap[x.p.id]?.level || x.st.level) === l)) || 'Safe';
+    const lines = pts.map(({ p, st }) => {
+      const lvl = state.simMap[p.id]?.level || st.level;
+      return `- ${p.zone} (${zoneName(p.zone)}): ${st.eggs ?? 'NA'} ${idLang ? 'telur' : 'eggs'} | *${riskLabel(lvl)}*`;
+    }).join('\n');
+
+    return idLang
+      ? `*[AedesWatch] Laporan Pemantauan Sekolah*\nSekolah: ${scName}\nPeriode: ${perTxt}\nStatus Sekolah: *${riskLabel(worst).toUpperCase()}*\nOPI: ${idx.opi.toFixed(0)}% | EDI: ${idx.edi.toFixed(1)} | Titik Siaga/Bahaya: ${idx.hi}/${idx.n}\nCuaca: Hujan 14h ${W.H} mm, Suhu 7h ${W.T7}°C, RH ${W.RH}%\n\n*Rincian 6 Titik Ovitrap:*\n${lines}`
+      : `*[AedesWatch] School Surveillance Report*\nSchool: ${scName}\nPeriod: ${perTxt}\nSchool Status: *${riskLabel(worst).toUpperCase()}*\nOPI: ${idx.opi.toFixed(0)}% | EDI: ${idx.edi.toFixed(1)} | Caution/Danger: ${idx.hi}/${idx.n}\nWeather: 14d Rain ${W.H} mm, 7d Temp ${W.T7}°C, RH ${W.RH}%\n\n*6 Ovitrap Points:*\n${lines}`;
+  }
+
+  function openWaModal(defaultType) {
+    if (defaultType) state.waType = defaultType;
+    const u = U_();
+    document.getElementById('wa-modal-title').textContent = u.waModalTitle;
+    const mbody = document.getElementById('wa-modal-body');
+    const msg = buildWaMessage(state.waType);
+
+    mbody.innerHTML = `
+      <span class="aw-flabel" style="margin-top:0">${u.waType}</span>
+      <div class="aw-seg">
+        <button class="${state.waType === 'school' ? 'on' : ''}" data-wat="school">${u.waTypeSchool}</button>
+        <button class="${state.waType === 'point' ? 'on' : ''}" data-wat="point">${u.waTypePoint}</button>
+        <button class="${state.waType === 'alert' ? 'on' : ''}" data-wat="alert">${u.waTypeAlert}</button>
+      </div>
+
+      <label class="aw-field">
+        <span class="aw-flabel">${u.waPhone}</span>
+        <input class="aw-input" id="wa-phone-in" value="${state.waPhone}" placeholder="${u.waPhonePh}" />
+      </label>
+      <p class="aw-note" style="margin-top:6px">${u.waPhoneHint}</p>
+
+      <label class="aw-field">
+        <span class="aw-flabel">${u.waMsg}</span>
+        <textarea id="wa-msg-in">${msg}</textarea>
+      </label>
+
+      <div class="aw-two" style="margin-top:10px">
+        <button class="aw-btn wa" id="wa-send-go">${u.waSendNow}</button>
+        <button class="aw-btn" id="wa-copy-go">${u.waCopy}</button>
+      </div>
+    `;
+
+    mbody.querySelectorAll('[data-wat]').forEach(b => b.onclick = () => {
+      state.waType = b.dataset.wat;
+      openWaModal(state.waType);
+    });
+    mbody.querySelector('#wa-phone-in').oninput = e => {
+      state.waPhone = e.target.value;
+      localStorage.setItem('aw_wa_phone', state.waPhone);
+    };
+    mbody.querySelector('#wa-send-go').onclick = () => {
+      const phone = normalizeWaPhone(mbody.querySelector('#wa-phone-in').value);
+      const text = encodeURIComponent(mbody.querySelector('#wa-msg-in').value);
+      const url = phone ? `https://wa.me/${phone}?text=${text}` : `https://wa.me/?text=${text}`;
+      window.open(url, '_blank', 'noopener');
+    };
+    mbody.querySelector('#wa-copy-go').onclick = () => {
+      navigator.clipboard?.writeText(mbody.querySelector('#wa-msg-in').value);
+      const btn = mbody.querySelector('#wa-copy-go');
+      btn.textContent = u.waCopied;
+      setTimeout(() => btn.textContent = u.waCopy, 1500);
+    };
+
+    document.getElementById('wa-modal').classList.add('open');
+  }
+
+  function renderPanel() {
+    document.getElementById('app').classList.toggle('panel-closed', !state.panelOpen);
+    document.getElementById('panel-title').textContent = L_().tabs[state.tab].t;
+    const body = document.getElementById('panel-body');
+    const u = U_();
+    const lang = L_();
+
+    if (state.tab === 'map') {
+      const pts = POINTS.filter(p => p.school === state.school);
+      body.innerHTML = `
+        <div class="aw-h"><em>01</em> ${u.school}</div>
+        <div class="aw-schoolcards">
+          ${SCHOOLS.map(sc => {
+            const idx = schoolIndex(sc.id, state.period);
+            return `<button class="aw-scard ${state.school === sc.id ? 'on' : ''}" data-sc="${sc.id}">
+              <span class="code">${sc.id}</span><b>${sc.short}</b>
+              <small>OPI ${idx.opi.toFixed(0)}% · ${idx.hi} ${u.hot}</small>
+            </button>`;
+          }).join('')}
+        </div>
+
+        <div class="aw-h"><em>02</em> ${u.period}</div>
+        <div class="aw-rounds">
+          ${[...PERIODS].reverse().map(p => `
+            <button class="aw-round ${state.period === p.id && !state.customPeriod ? 'on' : ''}" data-per="${p.id}">
+              <b>${periodLabel(p.id)}</b><span>${periodNice(p.id)}, 2026</span>
+              ${p.id === 'R2' ? `<em>${u.defaultTag}</em>` : ''}
+            </button>
+          `).join('')}
+        </div>
+        <div class="aw-daterow">
+          <input type="date" id="in-d1" value="${state.d1}" />
+          <span>→</span>
+          <input type="date" id="in-d2" value="${state.d2}" />
+        </div>
+        <button class="aw-btn primary wide" id="btn-apply-per">${u.applyPeriod}</button>
+
+        <div class="aw-h"><em>03</em> ${u.navigate}</div>
+        <button class="aw-btn wide ghost" id="btn-zoom-sc">${u.zoomSchool}</button>
+        <label class="aw-field">
+          <span class="aw-flabel">${u.goPoint}</span>
+          <select id="sel-go-pt">
+            <option value="">${u.selectPoint}</option>
+            ${pts.map(p => `<option value="${p.id}" ${state.selected === p.id ? 'selected' : ''}>${p.id} · ${zoneName(p.zone)}</option>`).join('')}
+          </select>
+        </label>
+        <div class="aw-field">
+          <span class="aw-flabel">${u.goCoords}</span>
+          <div class="aw-coord">
+            <input id="in-lat" value="-7.96150" aria-label="Latitude" />
+            <input id="in-lon" value="112.62230" aria-label="Longitude" />
+            <button class="aw-btn dark" id="btn-go-coord">${u.go}</button>
+          </div>
+        </div>
+
+        <div class="aw-h"><em>04</em> ${u.basemap}</div>
+        <div class="aw-basemaps">
+          ${[
+            { v: 'satellite', l: lang.bmSat,  d: lang.bmSatDesc },
+            { v: 'plan',      l: lang.bmPlan, d: lang.bmPlanDesc },
+            { v: 'risk',      l: lang.bmRisk, d: lang.bmRiskDesc }
+          ].map(b => `
+            <button class="aw-bm ${state.basemap === b.v ? 'on' : ''}" data-bm="${b.v}">
+              <b>${b.l}</b><small>${b.d}</small>
+            </button>
+          `).join('')}
+        </div>
+      `;
+      body.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
+        state.school = b.dataset.sc; state.selected = null;
+        zoomToSchool(state.school); renderAll();
+      });
+      body.querySelectorAll('[data-per]').forEach(b => b.onclick = () => {
+        state.period = b.dataset.per; state.customPeriod = null;
+        const p = PERIODS.find(x => x.id === state.period);
+        state.d1 = p.start; state.d2 = p.end;
+        renderAll();
+      });
+      body.querySelector('#btn-apply-per').onclick = () => {
+        state.d1 = body.querySelector('#in-d1').value;
+        state.d2 = body.querySelector('#in-d2').value;
+        state.customPeriod = true; renderAll();
+      };
+      body.querySelector('#btn-zoom-sc').onclick = () => zoomToSchool(state.school);
+      body.querySelector('#sel-go-pt').onchange = e => e.target.value && goToPoint(e.target.value);
+      body.querySelector('#btn-go-coord').onclick = () => {
+        const la = parseFloat(body.querySelector('#in-lat').value);
+        const lo = parseFloat(body.querySelector('#in-lon').value);
+        if (!isNaN(la) && !isNaN(lo)) map.setView([la, lo], 19);
+      };
+      body.querySelectorAll('[data-bm]').forEach(b => b.onclick = () => setBasemap(b.dataset.bm));
+    }
+
+    else if (state.tab === 'layers') {
+      const defs = [
+        { k: 'points',     l: u.lyPoints, sub: u.lyPointsSub, sw: 'conic-gradient(#3E9B5F 0 25%,#E8B521 0 50%,#EE7B2A 0 75%,#D7352A 0)' },
+        { k: 'buffer',     l: u.lyBuf,    sub: u.lyBufSub,    sw: 'repeating-linear-gradient(45deg,#D8432F55 0 3px,transparent 0 6px)' },
+        { k: 'tall',       l: u.lyTall,   sub: u.lyTallSub,   sw: '#2F7D3A' },
+        { k: 'containers', l: u.lyCont,   sub: u.lyContSub,   sw: '#1E6FBF' }
+      ];
+      body.innerHTML = `
+        <div class="aw-h"><em>01</em> ${u.dataLayers}</div>
+        <div class="aw-toggles">
+          ${defs.map(d => `
+            <button class="aw-toggle ${state.layers[d.k] ? 'on' : ''}" data-ly="${d.k}">
+              <span class="aw-sw" style="background:${d.sw}"></span>
+              <span class="aw-tl">${d.l}<small>${d.sub}</small></span>
+              <span class="aw-knob"><i></i></span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="aw-h"><em>02</em> ${u.weatherLayer}</div>
+        <button class="aw-toggle ${state.layers.weather ? 'on' : ''}" data-ly="weather">
+          <span class="aw-sw" style="background:linear-gradient(135deg,#3A7BD5,#9CC6F2)"></span>
+          <span class="aw-tl">${u.showWeather}</span>
+          <span class="aw-knob"><i></i></span>
+        </button>
+        <label class="aw-field">
+          <span class="aw-flabel">${u.variable}</span>
+          <select id="sel-var">
+            ${[
+              ['all', u.varAll], ['rain', u.varRain], ['rain14', u.varRain14], ['temp7', u.varTemp7], ['rh', u.varRh]
+            ].map(([v, l]) => `<option value="${v}" ${state.variable === v ? 'selected' : ''}>${l}</option>`).join('')}
+          </select>
+        </label>
+        <p class="aw-note">${u.weatherNote}</p>
+      `;
+      body.querySelectorAll('[data-ly]').forEach(b => b.onclick = () => {
+        const k = b.dataset.ly; state.layers[k] = !state.layers[k]; renderAll();
+      });
+      body.querySelector('#sel-var').onchange = e => { state.variable = e.target.value; renderAll(); };
+    }
+
+    else if (state.tab === 'point') {
+      const pts = POINTS.filter(p => p.school === state.school);
+      const p = POINTS.find(x => x.id === state.selected) || pts[0];
+      state.selected = p.id;
+      const st = pointStatus(p, state.period);
+      const covLbl = lang.cover;
+      const parts = [['roof','#C25B3F',covLbl.roof],['paved','#A9A39A',covLbl.paved],['tall','#2F7D3A',covLbl.tall],['short','#9CCB5E',covLbl.short],['ground','#B89470',covLbl.ground],['water','#2F86D6',covLbl.water]];
+
+      body.innerHTML = `
+        <div class="aw-pointgrid">
+          ${pts.map(x => {
+            const xs = pointStatus(x, state.period);
+            return `<button class="aw-pg ${p.id === x.id ? 'on' : ''}" data-pt="${x.id}" style="--rc:${RISK_STYLE[xs.level].c}">
+              <b>${x.zone}</b><small>${zoneName(x.zone)}</small>
+            </button>`;
+          }).join('')}
+        </div>
+        <div class="aw-detail">
+          <div class="aw-dhead">
+            <div>
+              <div class="aw-dcode">${p.id} · ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}</div>
+              <div class="aw-dsite">${zoneName(p.zone)}</div>
+              <div class="aw-dzone">${schoolName(p.school)}</div>
+            </div>
+            <div class="aw-dbig">
+              <b>${st.rate == null ? 'NA' : st.rate.toFixed(1)}</b>
+              <small>${u.eggsPerDay}</small>
+            </div>
+          </div>
+          <div style="margin-top:8px;display:flex;align-items:center;gap:8px">${chipHtml(st.level)} <span style="font-size:11.5px;color:var(--muted)">${riskTag(st.level)}</span></div>
+          <div class="aw-kv3">
+            <div><small>${u.eggs} (${state.period})</small><b>${st.eggs ?? 'NA'}</b></div>
+            <div><small>${u.pred}</small><b>${st.pred.toFixed(1)}</b></div>
+            <div><small>${u.score}</small><b>${st.bs}+${st.ws}=${st.total}</b></div>
+          </div>
+          <span class="aw-flabel">${u.siteCond}</span>
+          <p style="margin:4px 0 0;font-size:12px">${st.cond}</p>
+          <span class="aw-flabel">${u.microLand}</span>
+          <div class="aw-coverbar">${parts.map(([k, col]) => `<i style="flex:${p.cover[k]};background:${col}" title="${k} ${p.cover[k]}%"></i>`).join('')}</div>
+          <div class="aw-coverleg">${parts.filter(([k]) => p.cover[k] > 0).map(([k, col, l]) => `<span><i style="background:${col}"></i>${l} <b>${p.cover[k]}%</b></span>`).join('')}</div>
+          <span class="aw-flabel">${u.recsTitle}</span>
+          <ul class="aw-recs">${lang.actions[st.level].map(a => `<li>${a.t}</li>`).join('')}</ul>
+          <p class="aw-note">Ref: ${REFS}</p>
+          <button class="aw-btn primary wide" id="btn-sim-pt">${u.simBtn(p.id)}</button>
+          <button class="aw-btn wa wide" id="btn-wa-pt">${u.sendPtWa(p.id)}</button>
+        </div>
+      `;
+      body.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => goToPoint(b.dataset.pt));
+      body.querySelector('#btn-sim-pt').onclick = () => {
+        state.simSchool = p.school; state.simPoint = p.id; state.simActions = [];
+        state.tab = 'shadow'; renderAll();
+      };
+      body.querySelector('#btn-wa-pt').onclick = () => openWaModal('point');
+    }
+
+    else if (state.tab === 'stats') {
+      const idx = schoolIndex(state.school, state.period);
+      const prev = schoolIndex(state.school, 'R1');
+      const pts = POINTS.filter(p => p.school === state.school).map(p => ({ p, st: pointStatus(p, state.period) }));
+      const rank = [...pts].sort((a, b) => state.sort === 'risk'
+        ? (b.st.total - a.st.total) || ((b.st.rate ?? -1) - (a.st.rate ?? -1))
+        : a.p.zone.localeCompare(b.p.zone));
+      const maxRate = Math.max(...pts.map(x => x.st.rate || 0), 1);
+      const per = PERIODS.find(x => x.id === state.period);
+      const W = weatherSummary(per.end);
+      const pct = PCT[state.period];
+      const ws = weatherScore(state.period);
+      const trendData = PERIODS.map(pp => ({ id: pp.id, label: periodLabel(pp.id), ...schoolIndex(state.school, pp.id), H: weatherSummary(pp.end).H }));
+
+      body.innerHTML = `
+        <div class="aw-h"><em>01</em> ${u.schoolSummary} (${SCHOOLS.find(s => s.id === state.school).short})</div>
+        <div class="aw-kpis">
+          <div class="aw-kpi"><small>OPI</small><b>${idx.opi.toFixed(0)}%</b><span class="${idx.opi >= prev.opi ? 'up' : 'dn'}">${state.period === 'R2' ? `${idx.opi >= prev.opi ? '▲' : '▼'} ${Math.abs(idx.opi - prev.opi).toFixed(0)} pts` : u.baseline}</span></div>
+          <div class="aw-kpi"><small>EDI</small><b>${idx.edi.toFixed(1)}</b><span class="${idx.edi >= prev.edi ? 'up' : 'dn'}">${state.period === 'R2' ? `${idx.edi >= prev.edi ? '▲' : '▼'} ${Math.abs(idx.edi - prev.edi).toFixed(1)}` : u.eggsPerPos}</span></div>
+          <div class="aw-kpi"><small>${u.cautionDanger}</small><b>${idx.hi}/${idx.n}</b><span>${u.points}</span></div>
+        </div>
+        <button class="aw-btn wa wide" id="btn-wa-stats">${u.sendSchoolWa}</button>
+
+        <div class="aw-hrow">
+          <div class="aw-h"><em>02</em> ${u.eggsPerPoint}</div>
+          <select id="sel-sort" style="width:128px;padding:4px 6px;font-size:11.5px">
+            <option value="risk" ${state.sort === 'risk' ? 'selected' : ''}>${u.sortRisk}</option>
+            <option value="name" ${state.sort === 'name' ? 'selected' : ''}>${u.sortName}</option>
+          </select>
+        </div>
+        <div class="aw-rank">
+          ${rank.map(({ p, st }) => `
+            <button class="aw-rk ${state.selected === p.id ? 'on' : ''}" data-pt="${p.id}" style="--rc:${RISK_STYLE[st.level].c}">
+              <span class="aw-rkn">${p.zone}</span>
+              <span>
+                <span class="aw-rkt">${zoneName(p.zone)}</span>
+                <span class="aw-rkbar"><i style="width:${((st.rate || 0) / maxRate) * 100}%"></i></span>
+              </span>
+              <span class="aw-rkv">${st.rate == null ? 'NA' : st.rate.toFixed(1)}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="aw-hrow">
+          <div class="aw-h"><em>03</em> ${u.trends}</div>
+          <select id="sel-trend" style="width:132px;padding:4px 6px;font-size:11.5px">
+            <option value="opi" ${state.trend === 'opi' ? 'selected' : ''}>${u.trOpi}</option>
+            <option value="edi" ${state.trend === 'edi' ? 'selected' : ''}>${u.trEdi}</option>
+            <option value="rain" ${state.trend === 'rain' ? 'selected' : ''}>${u.trRain}</option>
+          </select>
+        </div>
+        <div class="aw-trend">
+          ${trendData.map(t => {
+            const v = state.trend === 'edi' ? t.edi : t.opi;
+            const mx = state.trend === 'edi' ? Math.max(...trendData.map(x => x.edi), 10) : 100;
+            return `<div class="aw-tcol">
+              <div class="aw-tbars">
+                <i style="height:${Math.min(100, (v / mx) * 100)}%"><b>${state.trend === 'edi' ? v.toFixed(1) : v.toFixed(0) + '%'}</b></i>
+                ${state.trend === 'rain' ? `<i class="rain" style="height:${Math.min(100, (t.H / 250) * 100)}%"><b>${t.H.toFixed(0)}mm</b></i>` : ''}
+              </div>
+              <small>${t.label}</small>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <div class="aw-h"><em>04</em> ${u.weatherSum} (${periodLabel(state.period)})</div>
+        <table class="aw-table">
+          <tbody>
+            <tr><td>${u.rain14}</td><td><b>${W.H} mm</b></td><td><span class="aw-pct ${pct.H >= 75 ? 'hit' : ''}">P${pct.H}</span></td></tr>
+            <tr><td>${u.temp7}</td><td><b>${W.T7} °C</b></td><td><span class="aw-pct ${pct.T7 >= 50 ? 'hit' : ''}">P${pct.T7}</span></td></tr>
+            <tr><td>${u.meanRh}</td><td><b>${W.RH}%</b></td><td>—</td></tr>
+            <tr class="best"><td>${u.weatherScore}</td><td colspan="2">${ws} / 3 (${ws === 3 ? u.ws3 : ws === 2 ? u.ws2 : u.ws1})</td></tr>
+          </tbody>
+        </table>
+      `;
+      body.querySelector('#btn-wa-stats').onclick = () => openWaModal('school');
+      body.querySelector('#sel-sort').onchange = e => { state.sort = e.target.value; renderPanel(); };
+      body.querySelector('#sel-trend').onchange = e => { state.trend = e.target.value; renderPanel(); };
+      body.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => goToPoint(b.dataset.pt));
+    }
+
+    else if (state.tab === 'model') {
+      const testMap = { 'S1+S2': { id:'S3', rho:0.71, mae:2.4 }, 'S1+S3': { id:'S2', rho:0.64, mae:3.1 }, 'S2+S3': { id:'S1', rho:0.58, mae:3.6 } };
+      const tr = testMap[state.modelTrain];
+      body.innerHTML = `
+        <div class="aw-h"><em>01</em> NB GLMM · glmmTMB</div>
+        <div class="aw-formula">eggs ~ tall_veg + containers + (1 | site) + offset(log(days))</div>
+        <table class="aw-table">
+          <thead><tr><td>${u.modelPred}</td><td>β (SE)</td><td>IRR</td></tr></thead>
+          <tbody>
+            <tr><td>Intercept</td><td>+${MODEL.b0.toFixed(2)} (${MODEL.se0})</td><td>—</td></tr>
+            <tr><td>${u.lyTall} (%)</td><td>+${MODEL.bTall.toFixed(3)} (${MODEL.seTall})</td><td>×${Math.exp(MODEL.bTall * 10).toFixed(2)} / +10%</td></tr>
+            <tr><td>${u.lyCont}</td><td>+${MODEL.bCont.toFixed(2)} (${MODEL.seCont})</td><td>×${Math.exp(MODEL.bCont).toFixed(2)}</td></tr>
+            <tr><td>Random effect σ (site)</td><td colspan="2"><b>${MODEL.sigmaSite}</b></td></tr>
+          </tbody>
+        </table>
+        <p class="aw-note">${u.modelNote}</p>
+
+        <div class="aw-hrow">
+          <div class="aw-h"><em>02</em> ${u.eval}</div>
+          <select id="sel-eval" style="width:148px;padding:4px 6px;font-size:11.5px">
+            <option value="aic" ${state.modelEval === 'aic' ? 'selected' : ''}>${u.evalAic}</option>
+            <option value="dharma" ${state.modelEval === 'dharma' ? 'selected' : ''}>${u.evalDharma}</option>
+            <option value="od" ${state.modelEval === 'od' ? 'selected' : ''}>${u.evalOd}</option>
+          </select>
+        </div>
+        ${state.modelEval === 'aic' ? `
+          <table class="aw-table">
+            <thead><tr><td>Model</td><td>AICc</td><td>ΔAICc</td></tr></thead>
+            <tbody>
+              <tr class="best"><td>NB · tall veg + containers</td><td>412.6</td><td>0.0</td></tr>
+              <tr><td>NB · containers</td><td>418.9</td><td>6.3</td></tr>
+              <tr><td>NB · tall veg</td><td>421.4</td><td>8.8</td></tr>
+              <tr><td>Poisson · tall veg + containers</td><td>506.2</td><td>93.6</td></tr>
+            </tbody>
+          </table>
+        ` : state.modelEval === 'dharma' ? `
+          <div class="aw-detail" style="margin-top:8px">
+            <b>KS test p = 0.48</b><br>
+            <small>Dispersion p = 0.62 · Outliers p = 0.81</small>
+            <div style="margin-top:6px;color:var(--safe);font-weight:700">${u.dharmaOk}</div>
+          </div>
+        ` : `
+          <div class="aw-kpis" style="margin-top:8px">
+            <div class="aw-kpi"><small>Poisson φ</small><b>6.8</b><span class="up">${u.overdisp}</span></div>
+            <div class="aw-kpi"><small>NB θ</small><b>${MODEL.theta}</b><span class="dn">${u.handled}</span></div>
+            <div class="aw-kpi"><small>NB φ</small><b>1.07</b><span>≈ 1.0</span></div>
+          </div>
+        `}
+
+        <div class="aw-h"><em>03</em> ${u.transfer}</div>
+        <div class="aw-two">
+          <label class="aw-field" style="margin:0"><span class="aw-flabel">${u.trainOn}</span>
+            <select id="sel-train">
+              <option value="S1+S2" ${state.modelTrain === 'S1+S2' ? 'selected' : ''}>MIN 1 + MTsN 1</option>
+              <option value="S1+S3" ${state.modelTrain === 'S1+S3' ? 'selected' : ''}>MIN 1 + MAN 2</option>
+              <option value="S2+S3" ${state.modelTrain === 'S2+S3' ? 'selected' : ''}>MTsN 1 + MAN 2</option>
+            </select>
+          </label>
+          <div class="aw-field" style="margin:0"><span class="aw-flabel">${u.testOn}</span>
+            <div class="aw-input" style="font-weight:700">${SCHOOLS.find(s => s.id === tr.id).short}</div>
+          </div>
+        </div>
+        <div class="aw-kpis two" style="margin-top:8px">
+          <div class="aw-kpi"><small>Spearman ρ</small><b>${tr.rho}</b></div>
+          <div class="aw-kpi"><small>MAE (${u.eggsPerDay})</small><b>${tr.mae}</b></div>
+        </div>
+        <p class="aw-note">${u.bufNote}</p>
+      `;
+      body.querySelector('#sel-eval').onchange = e => { state.modelEval = e.target.value; renderPanel(); };
+      body.querySelector('#sel-train').onchange = e => { state.modelTrain = e.target.value; renderPanel(); };
+    }
+
+    else if (state.tab === 'shadow') {
+      const pts = POINTS.filter(p => p.school === state.simSchool);
+      const p = POINTS.find(x => x.id === state.simPoint) || pts[0];
+      const st = pointStatus(p, state.period);
+      const acts = lang.actions[st.level];
+      const sim = simulate(p, state.period, state.simActions);
+      const after = pointStatus(p, state.period, sim.pred);
+      const eggsBefore = st.pred * 7, eggsAfter = sim.pred * 7;
+      const red = Math.max(0, (1 - eggsAfter / eggsBefore) * 100);
+
+      body.innerHTML = `
+        <div class="aw-flow">
+          <div class="aw-node"><b>IMERG · ERA5-Land</b><small>daily · GitHub Actions</small></div>
+          <div class="aw-node"><b>Ovitrap</b><small>weekly · Google Sheets</small></div>
+          <div class="aw-node web"><b>WebGIS Digital Shadow</b><small>${u.flowWeb}</small></div>
+        </div>
+        <div class="aw-seg">
+          <button class="${state.shadowTab === 'sim' ? 'on' : ''}" data-st="sim">${u.tabSim}</button>
+          <button class="${state.shadowTab === 'calc' ? 'on' : ''}" data-st="calc">${u.tabCalc}</button>
+        </div>
+        ${state.shadowTab === 'sim' ? `
+          <div class="aw-two">
+            <label class="aw-field" style="margin:0"><span class="aw-flabel">${u.school}</span>
+              <select id="sel-sim-sc">${SCHOOLS.map(x => `<option value="${x.id}" ${state.simSchool === x.id ? 'selected' : ''}>${x.short}</option>`).join('')}</select>
+            </label>
+            <label class="aw-field" style="margin:0"><span class="aw-flabel">${u.ovPoint}</span>
+              <select id="sel-sim-pt">${pts.map(x => `<option value="${x.id}" ${p.id === x.id ? 'selected' : ''}>${x.zone} · ${zoneName(x.zone)}</option>`).join('')}</select>
+            </label>
+          </div>
+          <div style="margin-top:8px;font-size:12px">${chipHtml(st.level)} <span style="color:var(--muted)">${st.cond}</span></div>
+          <span class="aw-flabel">${u.ctrlAct}</span>
+          <div class="aw-checks">
+            ${acts.map(a => `
+              <label class="aw-check ${state.simActions.includes(a.id) ? 'on' : ''}">
+                <input type="checkbox" data-act="${a.id}" ${state.simActions.includes(a.id) ? 'checked' : ''} />
+                <span>${a.t}${a.fx ? `<em>${u.chgInput}</em>` : ''}</span>
+              </label>
+            `).join('')}
+          </div>
+          <button class="aw-btn wide ghost" id="btn-auto-act">${u.autoAct}</button>
+          <div class="aw-simres">
+            <div class="aw-eggs">
+              <div><small>${u.eggsWkBefore}</small><b>${eggsBefore.toFixed(0)}</b></div>
+              <div>→</div>
+              <div><small>${u.eggsWkAfter}</small><b>${eggsAfter.toFixed(0)}</b></div>
+              <div class="red"><small>${u.reduction}</small><b>${red.toFixed(0)}%</b></div>
+            </div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              ${chipHtml(st.level)} → ${chipHtml(after.level)}
+              <small style="color:var(--muted)">${u.score.toLowerCase()} ${st.bs}+${st.ws} → ${after.bs}+${after.ws}</small>
+            </div>
+          </div>
+          <div class="aw-two">
+            <button class="aw-btn primary" id="btn-apply-sim">${u.applyMap}</button>
+            <button class="aw-btn" id="btn-reset-sim">${u.reset}</button>
+          </div>
+          <button class="aw-btn wa wide" id="btn-wa-sim">${u.waSendNow}</button>
+        ` : `
+          <table class="aw-table">
+            <thead><tr><td>${p.id}</td><td>${u.score}</td></tr></thead>
+            <tbody>
+              <tr><td>${u.baseScore} <small>(${u.tertile})</small></td><td><b>${st.bs}</b></td></tr>
+              <tr><td>${u.weatherScore} <small>(H P${PCT[state.period].H}, T7 P${PCT[state.period].T7})</small></td><td><b>${st.ws}</b></td></tr>
+              <tr class="best"><td>${u.total}</td><td>${st.total}</td></tr>
+              <tr><td>${u.riskLevel}</td><td>${chipHtml(st.level)}</td></tr>
+            </tbody>
+          </table>
+          <p class="aw-note">${u.scoreNote}</p>
+          <button class="aw-btn dark wide" id="btn-upd-w">${u.updWeather}</button>
+          <span class="aw-flabel">${u.updLog}</span>
+          <ul class="aw-log">${state.log.map(l => `<li><time>${l.t}</time>${l.m}</li>`).join('')}</ul>
+        `}
+      `;
+      body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { state.shadowTab = b.dataset.st; renderPanel(); });
+      if (state.shadowTab === 'sim') {
+        body.querySelector('#sel-sim-sc').onchange = e => {
+          state.simSchool = e.target.value; state.simPoint = `${state.simSchool}-Z1`; state.simActions = []; renderPanel();
+        };
+        body.querySelector('#sel-sim-pt').onchange = e => { state.simPoint = e.target.value; state.simActions = []; renderPanel(); };
+        body.querySelectorAll('[data-act]').forEach(cb => cb.onchange = () => {
+          const id = cb.dataset.act;
+          state.simActions = state.simActions.includes(id) ? state.simActions.filter(x => x !== id) : [...state.simActions, id];
+          renderPanel();
+        });
+        body.querySelector('#btn-auto-act').onclick = () => { state.simActions = acts.map(a => a.id); renderPanel(); };
+        body.querySelector('#btn-apply-sim').onclick = () => {
+          state.simMap[p.id] = { level: after.level, pred: sim.pred };
+          goToPoint(p.id);
+        };
+        body.querySelector('#btn-reset-sim').onclick = () => { state.simMap = {}; state.simActions = []; renderAll(); };
+        body.querySelector('#btn-wa-sim').onclick = () => openWaModal('alert');
+      } else {
+        body.querySelector('#btn-upd-w').onclick = () => {
+          const now = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' WIB';
+          state.log.unshift({ t: now, m: state.lang === 'id' ? 'Cek cuaca manual dijalankan (IMERG + ERA5-Land terbaru).' : 'Manual weather check triggered (IMERG + ERA5-Land up to date).' });
+          renderPanel();
+        };
+      }
+    }
+
+    else if (state.tab === 'input') {
+      const pts = POINTS.filter(p => p.school === state.school);
+      body.innerHTML = `
+        <div class="aw-two">
+          <label class="aw-field" style="margin:0"><span class="aw-flabel">${u.school}</span>
+            <select id="in-sch">${SCHOOLS.map(x => `<option value="${x.id}" ${state.school === x.id ? 'selected' : ''}>${x.short}</option>`).join('')}</select>
+          </label>
+          <label class="aw-field" style="margin:0"><span class="aw-flabel">${u.obsDate}</span>
+            <input class="aw-input" type="date" id="in-obs-date" value="2026-12-18" />
+          </label>
+        </div>
+        <span class="aw-flabel">${u.eggCountsLbl}</span>
+        <div class="aw-eggin">
+          ${pts.map(p => `<label><span><b>${p.zone}</b> · ${zoneName(p.zone)}</span><input type="number" data-eg="${p.id}" placeholder="NA" /></label>`).join('')}
+        </div>
+        <button class="aw-btn primary wide" id="btn-val-save">${u.valSave}</button>
+        <button class="aw-btn wa wide" id="btn-wa-input">${u.sendInputWa}</button>
+        <div id="in-val-out"></div>
+        <p class="aw-note">${u.inputNote}</p>
+      `;
+      body.querySelector('#in-sch').onchange = e => { state.school = e.target.value; renderAll(); };
+      body.querySelector('#btn-wa-input').onclick = () => openWaModal('school');
+      body.querySelector('#btn-val-save').onclick = () => {
+        const dt = body.querySelector('#in-obs-date').value;
+        const issues = [];
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) issues.push(state.lang === 'id' ? 'Format tanggal harus YYYY-MM-DD' : 'Date format must be YYYY-MM-DD');
+        const inputs = [...body.querySelectorAll('[data-eg]')];
+        let na = 0, filled = 0;
+        const parsed = {};
+        inputs.forEach(inp => {
+          const val = inp.value.trim();
+          if (val === '') { na++; parsed[inp.dataset.eg] = null; }
+          else if (+val < 0) issues.push(`${inp.dataset.eg}: ${state.lang === 'id' ? 'nilai negatif' : 'negative egg count'}`);
+          else { filled++; parsed[inp.dataset.eg] = +val; }
+        });
+        if (['2026-12-04', '2026-12-11'].includes(dt) && filled === 0) {
+          issues.push(state.lang === 'id' ? 'Tanggal duplikat sudah ada di sekolah ini' : 'Duplicate date already exists for this school');
+        }
+
+        const out = body.querySelector('#in-val-out');
+        if (issues.length) {
+          out.innerHTML = `<div class="aw-valid bad"><b>${u.issuesFound(issues.length)}</b>${issues.map(i => `<span>• ${i}</span>`).join('')}</div>`;
+        } else {
+          if (filled > 0) {
+            pts.forEach(p => { p.eggs[1] = parsed[p.id]; });
+            state.log.unshift({ t: dt + ' WIB', m: `Saved ${state.school} ovitrap data (${filled} valid, ${na} NA).` });
+            renderHeader(); renderMapLayers();
+          }
+          out.innerHTML = `<div class="aw-valid ok"><b>${u.savedOk}</b><span>${u.savedSummary(filled, na)}</span></div>`;
+        }
+      };
+    }
+
+    else if (state.tab === 'download') {
+      const opts = [
+        { v: 'risk',  l: u.dlRisk,  d: u.dlRiskSub },
+        { v: 'hist',  l: u.dlHist,  d: u.dlHistSub },
+        { v: 'model', l: u.dlModel, d: u.dlModelSub }
+      ];
+      body.innerHTML = `
+        <div class="aw-h"><em>01</em> ${u.dlData}</div>
+        <div class="aw-dlopts">
+          ${opts.map(o => `<button class="${state.dlData === o.v ? 'on' : ''}" data-dl="${o.v}"><b>${o.l}</b><small>${o.d}</small></button>`).join('')}
+        </div>
+        <div class="aw-h"><em>02</em> ${u.dlFmt}</div>
+        <div class="aw-seg">
+          ${[['csv','CSV'],['geojson','GeoJSON'],['pdf',u.printPdf]].map(([v, l]) =>
+            `<button class="${state.dlFmt === v ? 'on' : ''}" data-fmt="${v}">${l}</button>`).join('')}
+        </div>
+        <button class="aw-btn primary wide" id="btn-dl-go" style="margin-top:12px">${u.dlGo}</button>
+      `;
+      body.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => { state.dlData = b.dataset.dl; renderPanel(); });
+      body.querySelectorAll('[data-fmt]').forEach(b => b.onclick = () => { state.dlFmt = b.dataset.fmt; renderPanel(); });
+      body.querySelector('#btn-dl-go').onclick = () => {
+        if (state.dlFmt === 'pdf') { window.print(); return; }
+        let content = '', mime = 'text/csv', ext = 'csv';
+
+        if (state.dlFmt === 'geojson') {
+          const features = POINTS.map(p => {
+            const st = pointStatus(p, state.period);
+            return {
+              type: 'Feature',
+              properties: { id: p.id, school: p.school, zone: zoneName(p.zone), eggs: st.eggs, eggs_per_day: st.rate, tall_veg_pct: p.tv, containers: st.cont, risk: riskLabel(st.level), score: st.total },
+              geometry: { type: 'Point', coordinates: [p.lon, p.lat] }
+            };
+          });
+          content = JSON.stringify({ type: 'FeatureCollection', features }, null, 2);
+          mime = 'application/geo+json'; ext = 'geojson';
+        } else if (state.dlData === 'risk') {
+          content = 'id,school,zone,lat,lon,tall_veg_pct,containers,eggs,eggs_per_day,risk,score\n' +
+            POINTS.map(p => {
+              const st = pointStatus(p, state.period);
+              return [p.id, p.school, `"${zoneName(p.zone)}"`, p.lat, p.lon, p.tv, st.cont, st.eggs ?? 'NA', st.rate == null ? 'NA' : st.rate.toFixed(2), riskLabel(st.level), st.total].join(',');
+            }).join('\n');
+        } else if (state.dlData === 'hist') {
+          content = 'school,school_name,round,opi_pct,edi,caution_or_danger,valid_traps\n' +
+            SCHOOLS.flatMap(sc => PERIODS.map(per => {
+              const idx = schoolIndex(sc.id, per.id);
+              return [sc.id, `"${schoolName(sc.id)}"`, per.id, idx.opi.toFixed(1), idx.edi.toFixed(2), idx.hi, idx.valid].join(',');
+            })).join('\n');
+        } else {
+          content = 'term,estimate,se,notes\n' +
+            `Intercept,${MODEL.b0},${MODEL.se0},NB GLMM log-link\n` +
+            `pct_veg_tinggi,${MODEL.bTall},${MODEL.seTall},per 1% tall vegetation\n` +
+            `wadah,${MODEL.bCont},${MODEL.seCont},per open water-filled container\n` +
+            `sigma_site,${MODEL.sigmaSite},NA,site random effect SD\n` +
+            `theta,${MODEL.theta},NA,NB dispersion\n`;
+        }
+
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([content], { type: mime }));
+        a.download = `aedeswatch_${state.dlData}_${state.period}.${ext}`;
+        a.click();
+      };
+    }
+
+    else if (state.tab === 'guide') {
+      body.innerHTML = `
+        <ol class="aw-guide">
+          ${u.guideSteps.map(([a, b, k], i) => `<li data-go="${k}"><em>${i + 1}</em><span><b>${a}</b> ${b}</span></li>`).join('')}
+        </ol>
+        <div class="aw-h">${u.colorLegend}</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${LEVELS.map(l => `<div style="display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:8px 10px;border-radius:8px;border:1px solid var(--line)">${chipHtml(l)}<small style="color:var(--muted)">${riskTag(l)}</small></div>`).join('')}
+        </div>
+      `;
+      body.querySelectorAll('[data-go]').forEach(li => li.onclick = () => { state.tab = li.dataset.go; renderAll(); });
+    }
+
+    else if (state.tab === 'sources') {
+      const rows = state.lang === 'id' ? [
+        ['Curah hujan', 'IMERG Late run', '0.1° · 30-menit'],
+        ['Suhu & titik embun', 'ERA5-Land', '9 km · per jam'],
+        ['Citra mikrolanskap', 'Google Satellite, digitasi QGIS', 'buffer 10 m'],
+        ['Ovitrap', 'Observasi lapangan', '18 titik · 3 sekolah'],
+        ['Model', 'NB GLMM (glmmTMB)', 'random effect titik'],
+        ['Platform peta', 'Leaflet.js', 'Standalone / GitHub Pages']
+      ] : [
+        ['Rainfall', 'IMERG Late run', '0.1° · 30-minute'],
+        ['Temperature & dew point', 'ERA5-Land', '9 km · hourly'],
+        ['Micro-landscape imagery', 'Google Satellite, digitized in QGIS', '10 m buffer'],
+        ['Ovitrap', 'Field observations', '18 points · 3 schools'],
+        ['Model', 'NB GLMM (glmmTMB)', 'site random effect'],
+        ['Map platform', 'Leaflet.js', 'Standalone / GitHub Pages']
+      ];
+      body.innerHTML = `<table class="aw-table"><tbody>${rows.map(r => `<tr><td><small style="color:var(--muted);display:block">${r[0]}</small><b>${r[1]}</b></td><td style="text-align:right;color:var(--muted)">${r[2]}</td></tr>`).join('')}</tbody></table>`;
+    }
+  }
+
+  document.querySelectorAll('#lang-switch button').forEach(b => b.onclick = () => {
+    state.lang = b.dataset.lang;
+    localStorage.setItem('aw_lang', state.lang);
+    renderAll();
+  });
+
+  document.getElementById('btn-open-wa').onclick = () => openWaModal('school');
+  document.getElementById('wa-modal-close').onclick = () => document.getElementById('wa-modal').classList.remove('open');
+  document.getElementById('wa-modal').onclick = e => {
+    if (e.target.id === 'wa-modal') document.getElementById('wa-modal').classList.remove('open');
+  };
+
+  const searchInput = document.getElementById('search-input');
+  const searchRes = document.getElementById('search-res');
+  searchInput.oninput = () => {
+    const q = searchInput.value.trim().toLowerCase();
+    if (!q) { searchRes.classList.remove('open'); return; }
+    const hits = [
+      ...SCHOOLS.filter(s => schoolName(s.id).toLowerCase().includes(q) || s.id.toLowerCase().includes(q))
+        .map(s => ({ type: 'school', id: s.id, l: schoolName(s.id), sub: s.id })),
+      ...POINTS.filter(p => p.id.toLowerCase().includes(q) || zoneName(p.zone).toLowerCase().includes(q))
+        .map(p => ({ type: 'point', id: p.id, l: `${p.id} · ${zoneName(p.zone)}`, sub: SCHOOLS.find(s => s.id === p.school).short }))
+    ].slice(0, 8);
+    if (!hits.length) { searchRes.classList.remove('open'); return; }
+    searchRes.innerHTML = hits.map(h => `<button data-t="${h.type}" data-id="${h.id}"><b>${h.l}</b><small style="color:var(--muted)">${h.sub}</small></button>`).join('');
+    searchRes.classList.add('open');
+    searchRes.querySelectorAll('button').forEach(b => b.onclick = () => {
+      searchRes.classList.remove('open'); searchInput.value = '';
+      if (b.dataset.t === 'school') { state.school = b.dataset.id; state.selected = null; zoomToSchool(state.school); renderAll(); }
+      else goToPoint(b.dataset.id);
+    });
+  };
+  document.addEventListener('click', e => { if (!e.target.closest('.aw-search')) searchRes.classList.remove('open'); });
+  document.getElementById('panel-close').onclick = () => { state.panelOpen = false; renderAll(); setTimeout(() => map.invalidateSize(), 220); };
+  document.querySelectorAll('#hud-bm button').forEach(b => b.onclick = () => setBasemap(b.dataset.bm));
+
+  function renderAll() {
+    renderDock();
+    renderHeader();
+    renderPanel();
+    renderMapLayers();
+  }
+
+  renderAll();
+  zoomToSchool('S1');
+})();
+</script>
+</body>
+</html>
