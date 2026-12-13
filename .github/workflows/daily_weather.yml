@@ -1,0 +1,42 @@
+name: Daily Weather Sync (IMERG & ERA5-Land)
+
+on:
+  schedule:
+    # Runs daily at 18:00 UTC (01:00 WIB)
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-weather:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch IMERG & ERA5-Land from Google Earth Engine
+        env:
+          GEE_SERVICE_ACCOUNT_JSON: ${{ secrets.GEE_SERVICE_ACCOUNT_JSON }}
+        run: python update_weather.py
+
+      - name: Commit and push updated weather_latest.json
+        run: |
+          git config user.name "AedesWatch Bot"
+          git config user.email "bot@aedeswatch.github.io"
+          git add weather_latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(weather): update IMERG & ERA5-Land daily summary"
+            git push
+          else
+            echo "No changes in weather_latest.json"
+          fi
