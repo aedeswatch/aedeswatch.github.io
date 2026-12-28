@@ -1,32 +1,26 @@
 {
-  "updated_at_wib": "2026-12-28 01:36 WIB",
+  "updated_at_wib": "2026-12-29 01:45 WIB",
   "source": "Google Earth Engine (IMERG V07 + ERA5-Land Daily)",
   "coords": {
     "lat": -7.9615,
     "lon": 112.6223
   },
-  "imerg_end_date": "2026-12-26",
-  "era5_end_date": "2026-12-19",
+  "imerg_end_date": "2026-12-27",
+  "era5_end_date": "2026-12-21",
   "summary": {
-    "H": 274.4,
-    "T7": 24.9,
-    "RH": 91,
-    "pct_H": 98,
-    "pct_T7": 86,
+    "H": 250.8,
+    "T7": 24.8,
+    "RH": 92,
+    "pct_H": 94,
+    "pct_T7": 84,
     "weather_score": 3
   },
   "daily": [
     {
-      "date": "2026-12-13",
-      "rain": 38.0,
-      "temp": 25.0,
-      "rh": 90
-    },
-    {
       "date": "2026-12-14",
       "rain": 32.2,
-      "temp": 24.7,
-      "rh": 91
+      "temp": null,
+      "rh": null
     },
     {
       "date": "2026-12-15",
@@ -61,14 +55,14 @@
     {
       "date": "2026-12-20",
       "rain": 14.3,
-      "temp": null,
-      "rh": null
+      "temp": 24.7,
+      "rh": 93
     },
     {
       "date": "2026-12-21",
       "rain": 34.4,
-      "temp": null,
-      "rh": null
+      "temp": 23.8,
+      "rh": 95
     },
     {
       "date": "2026-12-22",
@@ -96,6 +90,12 @@
     },
     {
       "date": "2026-12-26",
+      "rain": 14.4,
+      "temp": null,
+      "rh": null
+    },
+    {
+      "date": "2026-12-27",
       "rain": 0.0,
       "temp": null,
       "rh": null
